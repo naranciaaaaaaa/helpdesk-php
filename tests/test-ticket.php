@@ -2,6 +2,8 @@
 
 require_once __DIR__ . '/../src/Ticket.php';
 
+echo "=== Activité 2 : deux tickets indépendants ===" . PHP_EOL;
+
 $ticket1 = new Ticket(
     1,
     "Ordinateur ne démarre plus",
@@ -21,8 +23,22 @@ $ticket2 = new Ticket(
 echo "Ticket " . $ticket1->id . " : " . $ticket1->title . PHP_EOL;
 echo "Ticket " . $ticket2->id . " : " . $ticket2->title . PHP_EOL;
 
-// Modifier un objet ne modifie pas l'autre
-$ticket1->title = "Ordinateur réparé";
-echo PHP_EOL . "Après modification du ticket 1 :" . PHP_EOL;
-echo "Ticket 1 : " . $ticket1->title . PHP_EOL;
-echo "Ticket 2 : " . $ticket2->title . PHP_EOL;
+echo PHP_EOL . "=== Activité 3 : méthodes métier ===" . PHP_EOL;
+
+$ticket = new Ticket(
+    3,
+    "Problème imprimante",
+    "L'imprimante du 2e étage n'imprime plus.",
+    "normale",
+    "ouvert"
+);
+
+echo "Avant :" . PHP_EOL;
+$ticket->display();
+
+$ticket->changeTitle("Imprimante hors service");
+$ticket->changePriority("haute");
+$ticket->close();
+
+echo PHP_EOL . "Après :" . PHP_EOL;
+$ticket->display();

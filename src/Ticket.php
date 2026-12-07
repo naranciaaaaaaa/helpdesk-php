@@ -21,4 +21,27 @@ class Ticket
         $this->priority = $priority;
         $this->status = $status;
     }
+
+    public function display(): void
+    {
+        echo "Ticket n°" . $this->id . " : " . $this->title . PHP_EOL;
+        echo "  Description : " . $this->description . PHP_EOL;
+        echo "  Priorité    : " . $this->priority . PHP_EOL;
+        echo "  État        : " . $this->status . PHP_EOL;
+    }
+
+    public function changeTitle(string $newTitle): void
+    {
+        $this->title = $newTitle;
+    }
+
+    public function changePriority(string $priority): void
+    {
+        $this->priority = $priority;
+    }
+
+    public function close(): void
+    {
+        $this->status = "ferme";
+    }
 }

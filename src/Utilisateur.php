@@ -18,4 +18,15 @@ class Utilisateur
         $this->firstName = $firstName;
         $this->email = $email;
     }
+
+    public function display(): void
+    {
+        echo "Utilisateur n°" . $this->id . " : " . $this->firstName . " " . $this->lastName . PHP_EOL;
+        echo "  E-mail : " . $this->email . PHP_EOL;
+    }
+
+    public function changeEmail(string $newEmail): void
+    {
+        $this->email = $newEmail;
+    }
 }
