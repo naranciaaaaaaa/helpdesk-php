@@ -4,6 +4,7 @@ require_once __DIR__ . '/../src/Ticket.php';
 
 echo "=== Activité 2 : deux tickets indépendants ===" . PHP_EOL;
 
+// T01 : instancier un ticket
 $ticket1 = new Ticket(
     1,
     "Ordinateur ne démarre plus",
@@ -11,7 +12,9 @@ $ticket1 = new Ticket(
     "haute",
     "ouvert"
 );
+echo "T01 OK : le ticket " . $ticket1->getId() . " est créé" . PHP_EOL;
 
+// T02 : deux tickets aux informations indépendantes
 $ticket2 = new Ticket(
     2,
     "Impossible d'accéder à la messagerie",
@@ -20,8 +23,10 @@ $ticket2 = new Ticket(
     "ouvert"
 );
 
-echo "Ticket " . $ticket1->id . " : " . $ticket1->title . PHP_EOL;
-echo "Ticket " . $ticket2->id . " : " . $ticket2->title . PHP_EOL;
+$ticket1->changeTitle("Ordinateur ne démarre plus (bureau 12)");
+
+echo "T02 OK : ticket 1 = " . $ticket1->getTitle() . PHP_EOL;
+echo "         ticket 2 = " . $ticket2->getTitle() . " (inchangé)" . PHP_EOL;
 
 echo PHP_EOL . "=== Activité 3 : méthodes métier ===" . PHP_EOL;
 
@@ -40,5 +45,55 @@ $ticket->changeTitle("Imprimante hors service");
 $ticket->changePriority("haute");
 $ticket->close();
 
-echo PHP_EOL . "Après :" . PHP_EOL;
+echo "Après :" . PHP_EOL;
 $ticket->display();
+
+echo PHP_EOL . "=== Activité 4 : encapsulation et règles métier ===" . PHP_EOL;
+
+// T03 : lire le titre avec getTitle()
+echo "T03 OK : getTitle() retourne « " . $ticket->getTitle() . " »" . PHP_EOL;
+
+// T04 : modifier le titre avec une valeur valide
+$ticket->changeTitle("Imprimante 2e étage hors service");
+echo "T04 OK : nouveau titre « " . $ticket->getTitle() . " »" . PHP_EOL;
+
+// T07 : titre vide (ou seulement des espaces)
+try {
+    $ticket->changeTitle("   ");
+    echo "T07 ÉCHEC : le titre vide a été accepté" . PHP_EOL;
+} catch (InvalidArgumentException $e) {
+    echo "T07 OK : exception déclenchée (" . $e->getMessage() . ")" . PHP_EOL;
+}
+
+// T06 : priorité inconnue
+try {
+    $ticket->changePriority("urgente++");
+    echo "T06 ÉCHEC : la priorité urgente++ a été acceptée" . PHP_EOL;
+} catch (InvalidArgumentException $e) {
+    echo "T06 OK : exception déclenchée (" . $e->getMessage() . ")" . PHP_EOL;
+}
+echo "         la priorité est restée « " . $ticket->getPriority() . " »" . PHP_EOL;
+
+// T05 : priorité autorisée
+$ticket->changePriority("critique");
+echo "T05 OK : priorité « " . $ticket->getPriority() . " » acceptée" . PHP_EOL;
+
+// T08 : fermer un ticket
+$ticket2->close();
+echo "T08 OK : le ticket 2 est à l'état « " . $ticket2->getStatus() . " »" . PHP_EOL;
+
+// T09 : accès direct à une propriété privée
+try {
+    $ticket->title = "Titre modifié en douce";
+    echo "T09 ÉCHEC : la propriété privée a été modifiée" . PHP_EOL;
+} catch (Error $e) {
+    echo "T09 OK : PHP refuse l'accès (" . $e->getMessage() . ")" . PHP_EOL;
+}
+
+// Bonus : un état inconnu est refusé dès la création
+try {
+    new Ticket(4, "Test", "Test", "normale", "archive");
+    echo "ÉCHEC : l'état archive a été accepté" . PHP_EOL;
+} catch (InvalidArgumentException $e) {
+    echo "OK : état inconnu refusé à la création (" . $e->getMessage() . ")" . PHP_EOL;
+}
