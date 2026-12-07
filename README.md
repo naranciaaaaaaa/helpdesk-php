@@ -40,7 +40,8 @@ helpdesk/
 ├── tests/
 │   └── test-ticket.php     # tests T01 à T09
 ├── docs/
-│   └── modelisation.md     # analyse des objets métier
+│   ├── modelisation.md     # analyse des objets métier
+│   └── bilan-j1.md         # questions de recul du jour 1
 ├── index.php               # scénario complet avec trois tickets (T10)
 └── README.md
 ```
