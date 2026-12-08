@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../src/bootstrap.php';
 require_once __DIR__ . '/verifier.php';
 
-$alice = new User(1, 'Martin', 'Alice', 'alice@example.com');
+$alice = new Client(1, 'Alice Martin', 'alice@example.com');
 
 echo "=== Activité 2 : deux tickets indépendants ===" . PHP_EOL;
 
@@ -106,7 +106,7 @@ try {
 
 echo PHP_EOL . "=== Jour 2, activité 1 : relations entre objets ===" . PHP_EOL;
 
-$karim = new User(2, 'Dupont', 'Karim', 'karim@example.com');
+$karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Support utilisateur');
 $ticketRelations = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", "ouvert", $alice);
 
 // R01 : le créateur est bien l'utilisateur attendu (même objet)

@@ -5,10 +5,10 @@ require_once __DIR__ . '/../src/bootstrap.php';
 echo "===== Démonstration des relations entre objets =====" . PHP_EOL . PHP_EOL;
 
 // 1. Un utilisateur
-$alice = new User(1, 'Martin', 'Alice', 'alice@example.com');
+$alice = new Client(1, 'Alice Martin', 'alice@example.com');
 
 // 2. Un technicien
-$karim = new User(2, 'Dupont', 'Karim', 'karim@example.com');
+$karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Support utilisateur');
 
 // 3. Un ticket qui appartient à l'utilisateur
 $ticket = new Ticket(

@@ -5,7 +5,7 @@ require_once __DIR__ . '/src/bootstrap.php';
 echo "Bienvenue dans le projet Helpdesk !" . PHP_EOL . PHP_EOL;
 
 // 0. L'utilisatrice qui signale les problèmes
-$alice = new User(1, 'Martin', 'Alice', 'alice@example.com');
+$alice = new Client(1, 'Alice Martin', 'alice@example.com');
 
 // 1. Création des trois tickets de démonstration
 $ticket1 = new Ticket(

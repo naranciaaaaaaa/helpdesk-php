@@ -10,7 +10,7 @@ class Ticket
 
     // Relations avec les autres objets
     private User $creator;
-    private ?User $assignedTechnician = null;   // null tant que personne n'a pris le ticket
+    private ?Technician $assignedTechnician = null;   // null tant que personne n'a pris le ticket
 
     /** @var Comment[] */
     private array $comments = [];               // collection initialisée vide dès la déclaration
@@ -67,12 +67,12 @@ class Ticket
 
     // Affectation à un technicien
 
-    public function assignTo(User $technician): void
+    public function assignTo(Technician $technician): void
     {
         $this->assignedTechnician = $technician;
     }
 
-    public function getAssignedTechnician(): ?User
+    public function getAssignedTechnician(): ?Technician
     {
         return $this->assignedTechnician;
     }
@@ -117,16 +117,16 @@ class Ticket
         echo "  Description : " . $this->description . PHP_EOL;
         echo "  Priorité    : " . $this->priority . PHP_EOL;
         echo "  État        : " . $this->status . PHP_EOL;
-        echo "  Créé par    : " . $this->creator->getFullName() . PHP_EOL;
+        echo "  Créé par    : " . $this->creator->getName() . PHP_EOL;
 
         $technicianName = $this->isAssigned()
-            ? $this->assignedTechnician->getFullName()
+            ? $this->assignedTechnician->getName()
             : "aucun technicien";
         echo "  Affecté à   : " . $technicianName . PHP_EOL;
 
         echo "  Commentaires (" . $this->countComments() . ")" . PHP_EOL;
         foreach ($this->comments as $comment) {
-            echo "    - " . $comment->getAuthor()->getFullName() . " : " . $comment->getContent() . PHP_EOL;
+            echo "    - " . $comment->getAuthor()->getName() . " : " . $comment->getContent() . PHP_EOL;
         }
     }
 
