@@ -1,6 +1,6 @@
 <?php
 
-class Utilisateur
+class User
 {
     private int $id;
     private string $lastName;

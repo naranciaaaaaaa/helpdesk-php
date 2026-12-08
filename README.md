@@ -5,7 +5,6 @@
 Helpdesk est une application interne de gestion des incidents informatiques. Les collaborateurs signalent un problème (ordinateur en panne, accès bloqué, imprimante hors service), un ticket est créé, puis le service informatique le suit jusqu'à sa fermeture.
 
 Ce dépôt contient la première brique de l'application : la modélisation des tickets et des utilisateurs en programmation orientée objet, sans base de données ni interface web.
-
 ## Prérequis techniques
 
 - PHP 8.4 en ligne de commande
@@ -36,7 +35,7 @@ php tests/test-ticket.php
 helpdesk/
 ├── src/
 │   ├── Ticket.php          # classe Ticket
-│   └── Utilisateur.php     # classe Utilisateur
+│   └── User.php            # classe User
 ├── tests/
 │   └── test-ticket.php     # tests T01 à T09
 ├── docs/
