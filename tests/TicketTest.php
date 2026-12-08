@@ -1,6 +1,9 @@
 <?php
 
-require_once __DIR__ . '/../src/Ticket.php';
+require_once __DIR__ . '/../src/bootstrap.php';
+require_once __DIR__ . '/verifier.php';
+
+$alice = new User(1, 'Martin', 'Alice', 'alice@example.com');
 
 echo "=== Activité 2 : deux tickets indépendants ===" . PHP_EOL;
 
@@ -10,7 +13,8 @@ $ticket1 = new Ticket(
     "Ordinateur ne démarre plus",
     "Le poste du bureau 12 reste sur un écran noir.",
     "haute",
-    "ouvert"
+    "ouvert",
+    $alice
 );
 echo "T01 OK : le ticket " . $ticket1->getId() . " est créé" . PHP_EOL;
 
@@ -20,7 +24,8 @@ $ticket2 = new Ticket(
     "Impossible d'accéder à la messagerie",
     "Le mot de passe est refusé depuis ce matin.",
     "normale",
-    "ouvert"
+    "ouvert",
+    $alice
 );
 
 $ticket1->changeTitle("Ordinateur ne démarre plus (bureau 12)");
@@ -35,7 +40,8 @@ $ticket = new Ticket(
     "Problème imprimante",
     "L'imprimante du 2e étage n'imprime plus.",
     "normale",
-    "ouvert"
+    "ouvert",
+    $alice
 );
 
 echo "Avant :" . PHP_EOL;
@@ -92,8 +98,52 @@ try {
 
 // Bonus : un état inconnu est refusé dès la création
 try {
-    new Ticket(4, "Test", "Test", "normale", "archive");
+    new Ticket(4, "Test", "Test", "normale", "archive", $alice);
     echo "ÉCHEC : l'état archive a été accepté" . PHP_EOL;
 } catch (InvalidArgumentException $e) {
     echo "OK : état inconnu refusé à la création (" . $e->getMessage() . ")" . PHP_EOL;
 }
+
+echo PHP_EOL . "=== Jour 2, activité 1 : relations entre objets ===" . PHP_EOL;
+
+$karim = new User(2, 'Dupont', 'Karim', 'karim@example.com');
+$ticketRelations = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", "ouvert", $alice);
+
+// R01 : le créateur est bien l'utilisateur attendu (même objet)
+verifier('R01', "le créateur du ticket est Alice", $ticketRelations->getCreator() === $alice);
+
+// R02 : un ticket sans affectation retourne null
+verifier('R02', "un ticket non affecté n'a pas de technicien (null)", $ticketRelations->getAssignedTechnician() === null);
+
+// R03 : le technicien affecté est bien celui sélectionné
+$ticketRelations->assignTo($karim);
+verifier('R03', "le technicien affecté est Karim", $ticketRelations->getAssignedTechnician() === $karim);
+
+// R04 : unassign() retire l'affectation
+$ticketRelations->unassign();
+verifier('R04', "après unassign(), plus de technicien", $ticketRelations->getAssignedTechnician() === null);
+
+// R05 : deux commentaires peuvent être ajoutés
+$comment1 = new Comment(1, $ticketRelations, $karim, "Pouvez-vous redémarrer le poste ?");
+$comment2 = new Comment(2, $ticketRelations, $alice, "C'est fait, merci.");
+$ticketRelations->addComment($comment1);
+$ticketRelations->addComment($comment2);
+verifier('R05', "le ticket contient 2 commentaires", count($ticketRelations->getComments()) === 2);
+
+// R06 : les commentaires récupérés sont ceux ajoutés, dans l'ordre
+$comments = $ticketRelations->getComments();
+verifier('R06', "les commentaires récupérés sont les bons, dans l'ordre", $comments[0] === $comment1 && $comments[1] === $comment2);
+
+// R07 : un nouveau ticket démarre avec une collection vide
+$ticketVide = new Ticket(13, "Écran qui clignote", "Écran du poste 4.", "basse", "ouvert", $alice);
+verifier('R07', "un nouveau ticket n'a aucun commentaire", $ticketVide->getComments() === []);
+
+// R08 : un commentaire d'un autre ticket est refusé
+try {
+    $ticketVide->addComment($comment1);
+    verifier('R08', "un commentaire d'un autre ticket est refusé", false);
+} catch (InvalidArgumentException $e) {
+    verifier('R08', "un commentaire d'un autre ticket est refusé (" . $e->getMessage() . ")", true);
+}
+
+bilanDesTests();

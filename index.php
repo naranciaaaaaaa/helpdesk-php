@@ -1,8 +1,11 @@
 <?php
 
-require_once __DIR__ . '/src/Ticket.php';
+require_once __DIR__ . '/src/bootstrap.php';
 
 echo "Bienvenue dans le projet Helpdesk !" . PHP_EOL . PHP_EOL;
+
+// 0. L'utilisatrice qui signale les problèmes
+$alice = new User(1, 'Martin', 'Alice', 'alice@example.com');
 
 // 1. Création des trois tickets de démonstration
 $ticket1 = new Ticket(
@@ -10,7 +13,8 @@ $ticket1 = new Ticket(
     "Ordinateur ne démarre plus",
     "Le poste reste sur un écran noir au démarrage.",
     "haute",
-    "ouvert"
+    "ouvert",
+    $alice
 );
 
 $ticket2 = new Ticket(
@@ -18,7 +22,8 @@ $ticket2 = new Ticket(
     "Problème de connexion Wi-Fi",
     "Le réseau Wi-Fi se coupe toutes les dix minutes.",
     "normale",
-    "ouvert"
+    "ouvert",
+    $alice
 );
 
 $ticket3 = new Ticket(
@@ -26,7 +31,8 @@ $ticket3 = new Ticket(
     "Accès à la messagerie impossible",
     "Le mot de passe est refusé depuis ce matin.",
     "critique",
-    "ouvert"
+    "ouvert",
+    $alice
 );
 
 $tickets = [$ticket1, $ticket2, $ticket3];

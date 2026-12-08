@@ -8,15 +8,24 @@ class Ticket
     private string $priority;
     private string $status;
 
+    // Relations avec les autres objets
+    private User $creator;
+    private ?User $assignedTechnician = null;   // null tant que personne n'a pris le ticket
+
+    /** @var Comment[] */
+    private array $comments = [];               // collection initialisée vide dès la déclaration
+
     public function __construct(
         int $id,
         string $title,
         string $description,
         string $priority,
-        string $status
+        string $status,
+        User $creator
     ) {
         $this->id = $id;
         $this->description = $description;
+        $this->creator = $creator;
 
         // On passe par les méthodes pour que les règles s'appliquent dès la création
         $this->changeTitle($title);
@@ -51,6 +60,55 @@ class Ticket
         return $this->status;
     }
 
+    public function getCreator(): User
+    {
+        return $this->creator;
+    }
+
+    // Affectation à un technicien
+
+    public function assignTo(User $technician): void
+    {
+        $this->assignedTechnician = $technician;
+    }
+
+    public function getAssignedTechnician(): ?User
+    {
+        return $this->assignedTechnician;
+    }
+
+    public function unassign(): void
+    {
+        $this->assignedTechnician = null;
+    }
+
+    public function isAssigned(): bool
+    {
+        return $this->assignedTechnician !== null;
+    }
+
+    // Commentaires
+
+    public function addComment(Comment $comment): void
+    {
+        if ($comment->getTicket() !== $this) {
+            throw new InvalidArgumentException('Ce commentaire appartient à un autre ticket.');
+        }
+
+        $this->comments[] = $comment;
+    }
+
+    /** @return Comment[] */
+    public function getComments(): array
+    {
+        return $this->comments;
+    }
+
+    public function countComments(): int
+    {
+        return count($this->comments);
+    }
+
     // Méthodes métier
 
     public function display(): void
@@ -59,6 +117,17 @@ class Ticket
         echo "  Description : " . $this->description . PHP_EOL;
         echo "  Priorité    : " . $this->priority . PHP_EOL;
         echo "  État        : " . $this->status . PHP_EOL;
+        echo "  Créé par    : " . $this->creator->getFullName() . PHP_EOL;
+
+        $technicianName = $this->isAssigned()
+            ? $this->assignedTechnician->getFullName()
+            : "aucun technicien";
+        echo "  Affecté à   : " . $technicianName . PHP_EOL;
+
+        echo "  Commentaires (" . $this->countComments() . ")" . PHP_EOL;
+        foreach ($this->comments as $comment) {
+            echo "    - " . $comment->getAuthor()->getFullName() . " : " . $comment->getContent() . PHP_EOL;
+        }
     }
 
     public function changeTitle(string $newTitle): void

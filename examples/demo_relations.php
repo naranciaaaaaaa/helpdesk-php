@@ -1,0 +1,40 @@
+<?php
+
+require_once __DIR__ . '/../src/bootstrap.php';
+
+echo "===== Démonstration des relations entre objets =====" . PHP_EOL . PHP_EOL;
+
+// 1. Un utilisateur
+$alice = new User(1, 'Martin', 'Alice', 'alice@example.com');
+
+// 2. Un technicien
+$karim = new User(2, 'Dupont', 'Karim', 'karim@example.com');
+
+// 3. Un ticket qui appartient à l'utilisateur
+$ticket = new Ticket(
+    12,
+    "Connexion impossible",
+    "Le mot de passe est refusé depuis ce matin.",
+    "haute",
+    "ouvert",
+    $alice
+);
+
+echo "Ticket créé, pas encore affecté :" . PHP_EOL;
+$ticket->display();
+
+// 4. Affectation au technicien
+$ticket->assignTo($karim);
+$ticket->changeStatus('en_cours');
+
+// 5. Deux commentaires
+$comment1 = new Comment(1, $ticket, $karim, "Pouvez-vous essayer de réinitialiser votre mot de passe ?");
+$comment2 = new Comment(2, $ticket, $alice, "C'est fait, ça fonctionne de nouveau. Merci !");
+
+// 6. Association des commentaires au ticket
+$ticket->addComment($comment1);
+$ticket->addComment($comment2);
+
+// 7. Affichage complet
+echo PHP_EOL . "Ticket après affectation et échanges :" . PHP_EOL;
+$ticket->display();

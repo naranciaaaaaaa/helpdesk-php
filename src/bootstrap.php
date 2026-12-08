@@ -1,0 +1,7 @@
+<?php
+
+// Chargement simple des classes du projet (pas encore d'autoload Composer)
+
+require_once __DIR__ . '/Entity/User.php';
+require_once __DIR__ . '/Entity/Ticket.php';
+require_once __DIR__ . '/Entity/Comment.php';
