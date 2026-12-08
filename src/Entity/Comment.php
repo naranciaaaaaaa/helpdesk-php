@@ -1,6 +1,6 @@
 <?php
 
-class Comment
+class Comment implements NotifiableInterface
 {
     private int $id;
     private Ticket $ticket;
@@ -48,5 +48,13 @@ class Comment
     public function getCreatedAt(): DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    // Contrat NotifiableInterface
+
+    public function getNotificationMessage(): string
+    {
+        return 'Un nouveau commentaire de ' . $this->author->getName()
+            . ' a été ajouté au ticket #' . $this->ticket->getId() . '.';
     }
 }
