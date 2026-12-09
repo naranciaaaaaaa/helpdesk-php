@@ -1,7 +1,9 @@
 <?php
 
 // Point d'entrée de l'application Helpdesk.
-// Lancement depuis la racine du projet : php public/index.php
+// Lancement depuis la racine du projet :
+//   php public/index.php           stockage en mémoire, vide au démarrage
+//   php public/index.php --array   stockage ArrayTicketRepository, avec deux tickets déjà présents
 
 // 1. Chargement automatique des classes par l'autoloader de Composer (PSR-4)
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -9,7 +11,10 @@ require_once __DIR__ . '/../vendor/autoload.php';
 use App\Controllers\TicketController;
 use App\Entities\Client;
 use App\Entities\TicketStatus;
+use App\Entities\Ticket;
+use App\Repositories\ArrayTicketRepository;
 use App\Repositories\InMemoryTicketRepository;
+use App\Repositories\TicketRepositoryInterface;
 use App\Services\TicketService;
 
 // Filet de sécurité : une erreur technique imprévue n'est jamais montrée telle quelle.
@@ -20,10 +25,33 @@ set_exception_handler(function (Throwable $e): void {
     exit(1);
 });
 
-// 2, 3 et 4. Assemblage des couches : repository -> service -> contrôleur
-$repository = new InMemoryTicketRepository();
-$service = new TicketService($repository);
-$controller = new TicketController($service);
+// 2, 3 et 4. Assemblage des dépendances : c'est le SEUL endroit qui choisit les implémentations.
+// Chaque objet reçoit ce dont il a besoin par son constructeur (injection de dépendances) :
+// le service ne crée jamais son repository, le contrôleur ne crée jamais son service.
+function buildTicketController(TicketRepositoryInterface $repository): TicketController
+{
+    $service = new TicketService($repository);
+
+    return new TicketController($service);
+}
+
+// Choix du stockage. Le service et le contrôleur fonctionnent avec les deux, sans modification.
+function chooseRepository(array $arguments): TicketRepositoryInterface
+{
+    if (!in_array('--array', $arguments, true)) {
+        return new InMemoryTicketRepository();
+    }
+
+    $accounting = new Client(50, 'Service comptabilité', 'compta@example.com');
+
+    return new ArrayTicketRepository([
+        new Ticket(null, 'Imprimante hors service', 'Bourrage papier au 2e étage.', 'normale', TicketStatus::IN_PROGRESS, $accounting),
+        new Ticket(null, 'Accès VPN refusé', 'Le VPN refuse la connexion depuis la mise à jour.', 'haute', TicketStatus::OPEN, $accounting),
+    ]);
+}
+
+$repository = chooseRepository($argv ?? []);
+$controller = buildTicketController($repository);
 
 // Affichage d'une liste de tickets retournée par le contrôleur
 function displayTickets(array $response): void
@@ -45,7 +73,8 @@ function displayResult(string $action, array $response): void
     }
 }
 
-echo "===== Helpdesk : scénario complet =====" . PHP_EOL . PHP_EOL;
+echo "===== Helpdesk : scénario complet =====" . PHP_EOL;
+echo "Stockage utilisé : " . $repository::class . PHP_EOL . PHP_EOL;
 
 // 5. Scénario de démonstration
 
