@@ -13,8 +13,17 @@ Le projet est construit en programmation orientée objet, sans base de données 
 ## Prérequis techniques
 
 - PHP 8.4 en ligne de commande (PHP 8.4.28, installé avec WampServer)
+- Composer 2 (chargement automatique des classes)
 - Git
 - Un éditeur de code (Visual Studio Code)
+
+## Installation
+
+Après avoir cloné le dépôt, générer l'autoloader de Composer (le dossier `vendor/` n'est pas versionné) :
+
+```
+composer dump-autoload
+```
 
 ## Lancement
 
@@ -67,10 +76,11 @@ helpdesk/
 │   │   └── TicketController.php          # index, show, create, close
 │   ├── Interfaces/
 │   │   └── NotifiableInterface.php
-│   └── bootstrap.php                     # chargement automatique PSR-4
 ├── examples/                             # une démonstration par notion
 ├── tests/                                # un script de test par partie
 ├── docs/                                 # modélisation et bilans
+├── composer.json                         # autoload PSR-4 : App\ -> src/
+├── .gitignore                            # exclut vendor/
 └── README.md
 ```
 

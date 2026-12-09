@@ -3,8 +3,8 @@
 // Point d'entrée de l'application Helpdesk.
 // Lancement depuis la racine du projet : php public/index.php
 
-// 1. Chargement automatique des classes
-require_once __DIR__ . '/../src/bootstrap.php';
+// 1. Chargement automatique des classes par l'autoloader de Composer (PSR-4)
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Controllers\TicketController;
 use App\Entities\Client;

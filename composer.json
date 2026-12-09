@@ -1,0 +1,14 @@
+{
+    "name": "ipssi/helpdesk",
+    "description": "Application Helpdesk de gestion des incidents informatiques (projet PHP 8 IPSSI)",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}

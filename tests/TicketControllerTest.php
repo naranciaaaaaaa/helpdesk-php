@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../src/bootstrap.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/verifier.php';
 
 use App\Controllers\TicketController;
