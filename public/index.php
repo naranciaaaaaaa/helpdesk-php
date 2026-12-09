@@ -11,6 +11,14 @@ use App\Entities\Client;
 use App\Repositories\InMemoryTicketRepository;
 use App\Services\TicketService;
 
+// Filet de sécurité : une erreur technique imprévue n'est jamais montrée telle quelle.
+// Le détail part dans le journal d'erreurs pour le développeur, l'utilisateur lit un message simple.
+set_exception_handler(function (Throwable $e): void {
+    error_log((string) $e);
+    echo PHP_EOL . "Une erreur technique est survenue. L'équipe informatique a été prévenue." . PHP_EOL;
+    exit(1);
+});
+
 // 2, 3 et 4. Assemblage des couches : repository -> service -> contrôleur
 $repository = new InMemoryTicketRepository();
 $service = new TicketService($repository);

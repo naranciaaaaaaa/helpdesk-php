@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Entities\Ticket;
 use App\Entities\User;
+use App\Exceptions\InvalidTicketException;
+use App\Exceptions\TicketAlreadyClosedException;
+use App\Exceptions\TicketNotFoundException;
 use App\Repositories\TicketRepositoryInterface;
 use InvalidArgumentException;
-use RuntimeException;
 
 // Le service regroupe les règles métier des tickets.
 // Il ne sait pas où sont stockés les tickets : il passe uniquement par le contrat
@@ -26,15 +28,21 @@ class TicketService
         string $priority = 'normale'
     ): Ticket {
         if (trim($title) === '') {
-            throw new InvalidArgumentException('Création refusée : le titre du ticket est obligatoire.');
+            throw new InvalidTicketException('Création refusée : le titre du ticket est obligatoire.');
         }
 
         if (trim($description) === '') {
-            throw new InvalidArgumentException('Création refusée : la description du ticket est obligatoire.');
+            throw new InvalidTicketException('Création refusée : la description du ticket est obligatoire.');
         }
 
         // Le demandeur est garanti par le type User : impossible d'appeler la méthode sans lui
-        $ticket = new Ticket(null, trim($title), trim($description), $priority, 'ouvert', $requester);
+        try {
+            $ticket = new Ticket(null, trim($title), trim($description), $priority, 'ouvert', $requester);
+        } catch (InvalidArgumentException $e) {
+            // Donnée refusée par l'entité (priorité inconnue...) : on la transforme en erreur métier,
+            // en gardant l'exception d'origine pour ne pas masquer la cause
+            throw new InvalidTicketException('Création refusée : ' . $e->getMessage(), 0, $e);
+        }
 
         return $this->repository->save($ticket);
     }
@@ -45,7 +53,7 @@ class TicketService
         $ticket = $this->repository->findById($id);
 
         if ($ticket === null) {
-            throw new RuntimeException('Ticket introuvable : identifiant ' . $id . '.');
+            throw new TicketNotFoundException($id);
         }
 
         return $ticket;
@@ -63,7 +71,7 @@ class TicketService
         $ticket = $this->getTicket($id);
 
         if ($ticket->getStatus() === 'ferme') {
-            throw new RuntimeException('Fermeture refusée : le ticket #' . $id . ' est déjà fermé.');
+            throw new TicketAlreadyClosedException($id);
         }
 
         $ticket->close();
@@ -75,7 +83,7 @@ class TicketService
     public function deleteTicket(int $id): void
     {
         if (!$this->repository->delete($id)) {
-            throw new RuntimeException('Suppression impossible : aucun ticket avec l\'identifiant ' . $id . '.');
+            throw new TicketNotFoundException($id);
         }
     }
 }

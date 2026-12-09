@@ -4,14 +4,15 @@ namespace App\Controllers;
 
 use App\Entities\Ticket;
 use App\Entities\User;
+use App\Exceptions\HelpdeskException;
 use App\Services\TicketService;
-use Exception;
-use InvalidArgumentException;
-use RuntimeException;
 
 // Le contrôleur reçoit les demandes, appelle le service et met en forme la réponse.
 // Il ne décide rien : les règles métier sont dans TicketService,
 // et il ne touche jamais au repository.
+//
+// Seules les erreurs métier (HelpdeskException) sont rattrapées : leur message est fait
+// pour l'utilisateur. Une erreur de programmation n'est pas cachée, elle remonte.
 //
 // Chaque action retourne un tableau :
 //   ['success' => true,  ...données]
@@ -41,7 +42,7 @@ class TicketController
             $ticket = $this->ticketService->getTicket($id);
 
             return ['success' => true, 'ticket' => $ticket->toArray()];
-        } catch (RuntimeException $e) {
+        } catch (HelpdeskException $e) {
             return $this->error($e);
         }
     }
@@ -58,7 +59,7 @@ class TicketController
             );
 
             return ['success' => true, 'ticket' => $ticket->toArray()];
-        } catch (InvalidArgumentException $e) {
+        } catch (HelpdeskException $e) {
             return $this->error($e);
         }
     }
@@ -70,12 +71,12 @@ class TicketController
             $ticket = $this->ticketService->closeTicket($id);
 
             return ['success' => true, 'ticket' => $ticket->toArray()];
-        } catch (RuntimeException $e) {
+        } catch (HelpdeskException $e) {
             return $this->error($e);
         }
     }
 
-    private function error(Exception $e): array
+    private function error(HelpdeskException $e): array
     {
         return ['success' => false, 'error' => $e->getMessage()];
     }

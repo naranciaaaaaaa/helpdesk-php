@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Entities\Client;
+use App\Exceptions\HelpdeskException;
 use App\Repositories\InMemoryTicketRepository;
 use App\Services\TicketService;
 
@@ -35,7 +36,7 @@ foreach ($attempts as $label => $attempt) {
     try {
         $attempt();
         echo "  " . $label . " : acceptée (anormal)" . PHP_EOL;
-    } catch (InvalidArgumentException | RuntimeException $e) {
+    } catch (HelpdeskException $e) {
         echo "  " . $label . " : " . $e->getMessage() . PHP_EOL;
     }
 }

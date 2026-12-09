@@ -4,6 +4,9 @@ require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/verifier.php';
 
 use App\Entities\Client;
+use App\Exceptions\InvalidTicketException;
+use App\Exceptions\TicketAlreadyClosedException;
+use App\Exceptions\TicketNotFoundException;
 use App\Repositories\InMemoryTicketRepository;
 use App\Services\TicketService;
 
@@ -23,7 +26,7 @@ verifier('S02', "le ticket est enregistré dans le repository", $repository->fin
 try {
     $service->createTicket('   ', 'Description', $alice);
     verifier('S04', "un titre vide est refusé", false);
-} catch (InvalidArgumentException $e) {
+} catch (InvalidTicketException $e) {
     verifier('S04', "un titre vide est refusé (" . $e->getMessage() . ")", true);
 }
 verifier('S04b', "le ticket refusé n'a pas été enregistré", count($service->getAllTickets()) === 1);
@@ -32,7 +35,7 @@ verifier('S04b', "le ticket refusé n'a pas été enregistré", count($service->
 try {
     $service->createTicket('Imprimante', '', $alice);
     verifier('S04c', "une description vide est refusée", false);
-} catch (InvalidArgumentException $e) {
+} catch (InvalidTicketException $e) {
     verifier('S04c', "une description vide est refusée (" . $e->getMessage() . ")", true);
 }
 
@@ -44,7 +47,7 @@ verifier('S06', "après closeTicket(), le statut est « ferme »", $service->get
 try {
     $service->closeTicket($ticket->getId());
     verifier('S08', "une seconde fermeture est refusée", false);
-} catch (RuntimeException $e) {
+} catch (TicketAlreadyClosedException $e) {
     verifier('S08', "une seconde fermeture est refusée (" . $e->getMessage() . ")", true);
 }
 
@@ -52,7 +55,7 @@ try {
 try {
     $service->getTicket(999);
     verifier('S10', "un ticket inexistant est signalé", false);
-} catch (RuntimeException $e) {
+} catch (TicketNotFoundException $e) {
     verifier('S10', "un ticket inexistant est signalé (" . $e->getMessage() . ")", str_contains($e->getMessage(), '999'));
 }
 
@@ -62,7 +65,7 @@ verifier('S11', "deleteTicket() supprime le ticket", $service->getAllTickets() =
 try {
     $service->deleteTicket(999);
     verifier('S12', "la suppression d'un ticket inexistant est signalée", false);
-} catch (RuntimeException $e) {
+} catch (TicketNotFoundException $e) {
     verifier('S12', "la suppression d'un ticket inexistant est signalée (" . $e->getMessage() . ")", true);
 }
 

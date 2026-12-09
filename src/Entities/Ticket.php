@@ -199,7 +199,7 @@ class Ticket implements NotifiableInterface
         ];
 
         if (!in_array($priority, $allowedPriorities, true)) {
-            throw new InvalidArgumentException('Priorite invalide.');
+            throw new InvalidArgumentException('Priorité invalide : valeurs possibles basse, normale, haute, critique.');
         }
 
         $this->priority = $priority;
@@ -214,7 +214,7 @@ class Ticket implements NotifiableInterface
         ];
 
         if (!in_array($status, $allowedStatuses, true)) {
-            throw new InvalidArgumentException('Etat invalide.');
+            throw new InvalidArgumentException('État invalide.');
         }
 
         $this->status = $status;
