@@ -2,6 +2,9 @@
 
 require_once __DIR__ . '/src/bootstrap.php';
 
+use App\Entities\Client;
+use App\Entities\Ticket;
+
 echo "Bienvenue dans le projet Helpdesk !" . PHP_EOL . PHP_EOL;
 
 // 0. L'utilisatrice qui signale les problèmes

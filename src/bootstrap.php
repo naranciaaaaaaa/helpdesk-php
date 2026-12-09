@@ -1,11 +1,21 @@
 <?php
 
-// Chargement simple des classes du projet (pas encore d'autoload Composer)
+// Chargement automatique des classes selon la règle PSR-4 :
+// le namespace App\ correspond au dossier src/.
+// Exemple : App\Entities\Ticket  ->  src/Entities/Ticket.php
 
-require_once __DIR__ . '/Contract/NotifiableInterface.php';
-require_once __DIR__ . '/Entity/User.php';
-require_once __DIR__ . '/Entity/Client.php';
-require_once __DIR__ . '/Entity/Technician.php';
-require_once __DIR__ . '/Entity/Ticket.php';
-require_once __DIR__ . '/Entity/Comment.php';
-require_once __DIR__ . '/notifications.php';
+spl_autoload_register(function (string $class): void {
+    $prefix = 'App\\';
+
+    // On ignore les classes qui n'appartiennent pas au projet
+    if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
+        return;
+    }
+
+    $relativeClass = substr($class, strlen($prefix));
+    $file = __DIR__ . '/' . str_replace('\\', '/', $relativeClass) . '.php';
+
+    if (is_file($file)) {
+        require_once $file;
+    }
+});

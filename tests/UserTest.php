@@ -3,6 +3,11 @@
 require_once __DIR__ . '/../src/bootstrap.php';
 require_once __DIR__ . '/verifier.php';
 
+use App\Entities\Client;
+use App\Entities\Technician;
+use App\Entities\Ticket;
+use App\Entities\User;
+
 echo "=== Jour 2, activité 2 : héritage et classe abstraite ===" . PHP_EOL;
 
 $client = new Client(1, 'Alice Martin', 'alice@example.com');

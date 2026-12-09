@@ -2,6 +2,11 @@
 
 require_once __DIR__ . '/../src/bootstrap.php';
 
+use App\Entities\Client;
+use App\Entities\Comment;
+use App\Entities\Technician;
+use App\Entities\Ticket;
+
 echo "===== Démonstration des relations entre objets =====" . PHP_EOL . PHP_EOL;
 
 // 1. Un utilisateur

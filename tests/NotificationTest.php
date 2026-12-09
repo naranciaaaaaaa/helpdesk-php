@@ -3,6 +3,15 @@
 require_once __DIR__ . '/../src/bootstrap.php';
 require_once __DIR__ . '/verifier.php';
 
+use App\Entities\Client;
+use App\Entities\Comment;
+use App\Entities\Technician;
+use App\Entities\Ticket;
+use App\Interfaces\NotifiableInterface;
+use App\Services\NotificationService;
+
+$notifier = new NotificationService();
+
 echo "=== Jour 2, activité 3 : interface et polymorphisme ===" . PHP_EOL;
 
 $alice = new Client(1, 'Alice Martin', 'alice@example.com');
@@ -32,12 +41,12 @@ verifier('N06', "message du commentaire : « " . $commentMessage . " »", str_co
 
 // N07 et N08 : la fonction fonctionne avec un ticket, puis avec un commentaire
 ob_start();
-displayNotification($ticket);
+$notifier->displayNotification($ticket);
 $output = ob_get_clean();
 verifier('N07', "displayNotification() avec un ticket", trim($output) === $ticket->getNotificationMessage());
 
 ob_start();
-displayNotification($comment);
+$notifier->displayNotification($comment);
 $output = ob_get_clean();
 verifier('N08', "displayNotification() avec un commentaire", trim($output) === $commentMessage);
 
@@ -45,14 +54,14 @@ verifier('N08', "displayNotification() avec un commentaire", trim($output) === $
 $items = [$ticket, $comment, new Comment(2, $ticket, $alice, "Merci !")];
 ob_start();
 foreach ($items as $item) {
-    displayNotification($item);
+    $notifier->displayNotification($item);
 }
 $lines = explode(PHP_EOL, trim(ob_get_clean()));
 verifier('N09', "une collection de 3 objets donne 3 notifications", count($lines) === 3);
 
 // N10 : la fonction refuse un objet qui ne respecte pas le contrat
 try {
-    displayNotification($alice);
+    $notifier->displayNotification($alice);
     verifier('N10', "un objet non notifiable est refusé", false);
 } catch (TypeError $e) {
     verifier('N10', "un objet non notifiable est refusé (TypeError)", true);

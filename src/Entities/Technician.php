@@ -1,5 +1,9 @@
 <?php
 
+namespace App\Entities;
+
+use InvalidArgumentException;
+
 // Un technicien est un utilisateur qui prend en charge et résout les tickets
 class Technician extends User
 {

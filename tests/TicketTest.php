@@ -3,6 +3,11 @@
 require_once __DIR__ . '/../src/bootstrap.php';
 require_once __DIR__ . '/verifier.php';
 
+use App\Entities\Client;
+use App\Entities\Comment;
+use App\Entities\Technician;
+use App\Entities\Ticket;
+
 $alice = new Client(1, 'Alice Martin', 'alice@example.com');
 
 echo "=== Activité 2 : deux tickets indépendants ===" . PHP_EOL;

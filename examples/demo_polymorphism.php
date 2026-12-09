@@ -2,6 +2,14 @@
 
 require_once __DIR__ . '/../src/bootstrap.php';
 
+use App\Entities\Client;
+use App\Entities\Comment;
+use App\Entities\Technician;
+use App\Entities\Ticket;
+use App\Services\NotificationService;
+
+$notifier = new NotificationService();
+
 echo "===== Démonstration du polymorphisme =====" . PHP_EOL . PHP_EOL;
 
 $alice = new Client(1, 'Alice Martin', 'alice@example.com');
@@ -13,10 +21,10 @@ $ticket->addComment($comment);
 
 // La même fonction reçoit un Ticket, puis un Comment
 echo "Appel avec un ticket :" . PHP_EOL;
-displayNotification($ticket);
+$notifier->displayNotification($ticket);
 
 echo PHP_EOL . "Appel avec un commentaire :" . PHP_EOL;
-displayNotification($comment);
+$notifier->displayNotification($comment);
 
 // Une collection d'objets différents, parcourue sans aucun test sur leur classe
 $ticket->assignTo($karim);
@@ -31,5 +39,5 @@ $items = [
 
 echo PHP_EOL . "Toutes les notifications :" . PHP_EOL;
 foreach ($items as $item) {
-    displayNotification($item);
+    $notifier->displayNotification($item);
 }

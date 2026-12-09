@@ -1,5 +1,11 @@
 <?php
 
+namespace App\Entities;
+
+use App\Interfaces\NotifiableInterface;
+use DateTimeImmutable;
+use InvalidArgumentException;
+
 class Comment implements NotifiableInterface
 {
     private int $id;

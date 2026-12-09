@@ -1,5 +1,9 @@
 <?php
 
+namespace App\Entities;
+
+use InvalidArgumentException;
+
 // Classe de base de tous les utilisateurs : on ne peut pas faire « new User(...) ».
 // Elle regroupe ce que Client et Technician ont en commun, écrit une seule fois.
 abstract class User

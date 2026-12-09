@@ -2,6 +2,10 @@
 
 require_once __DIR__ . '/../src/bootstrap.php';
 
+use App\Entities\Client;
+use App\Entities\Technician;
+use App\Entities\User;
+
 echo "===== Démonstration de l'héritage =====" . PHP_EOL . PHP_EOL;
 
 $client = new Client(1, 'Alice Martin', 'alice@example.com');
