@@ -4,10 +4,12 @@ namespace App\Entities;
 
 use App\Interfaces\NotifiableInterface;
 use InvalidArgumentException;
+use LogicException;
 
 class Ticket implements NotifiableInterface
 {
-    private int $id;
+    // null tant que le ticket n'a pas été enregistré : c'est le repository qui le numérote
+    private ?int $id;
     private string $title;
     private string $description;
     private string $priority;
@@ -21,7 +23,7 @@ class Ticket implements NotifiableInterface
     private array $comments = [];               // collection initialisée vide dès la déclaration
 
     public function __construct(
-        int $id,
+        ?int $id,
         string $title,
         string $description,
         string $priority,
@@ -40,9 +42,23 @@ class Ticket implements NotifiableInterface
 
     // Méthodes de lecture (getters)
 
-    public function getId(): int
+    public function getId(): ?int
     {
         return $this->id;
+    }
+
+    // Appelée une seule fois, par le repository, au moment de l'enregistrement
+    public function setId(int $id): void
+    {
+        if ($this->id !== null) {
+            throw new LogicException('Ce ticket possède déjà un identifiant.');
+        }
+
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Identifiant invalide : il doit être positif.');
+        }
+
+        $this->id = $id;
     }
 
     public function getTitle(): string
