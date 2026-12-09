@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests;
+
+use App\Entities\Client;
+use App\Entities\Ticket;
+use App\Entities\TicketStatus;
+use App\Exceptions\InvalidTicketException;
+use App\Exceptions\TicketAlreadyClosedException;
+use App\Exceptions\TicketNotFoundException;
+use App\Services\TicketService;
+use PHPUnit\Framework\TestCase;
+use Tests\Fake\FakeTicketRepository;
+
+// Tests des règles métier de TicketService, isolés du vrai stockage :
+// le service reçoit un faux repository dont on maîtrise le contenu.
+class TicketServiceTest extends TestCase
+{
+    private FakeTicketRepository $repository;
+    private TicketService $service;
+    private Client $requester;
+
+    // Exécutée avant CHAQUE test : chaque test part d'une situation neuve
+    protected function setUp(): void
+    {
+        $this->repository = new FakeTicketRepository();
+        $this->service = new TicketService($this->repository);
+        $this->requester = new Client(1, 'Alice Martin', 'alice@example.com');
+    }
+
+    private function existingTicket(int $id, TicketStatus $status): Ticket
+    {
+        $ticket = new Ticket($id, 'Écran noir', 'Le poste ne démarre plus.', 'haute', $status, $this->requester);
+        $this->repository->withTicket($ticket);
+
+        return $ticket;
+    }
+
+    // Création
+
+    public function testCreateValidTicketIsOpenAndSaved(): void
+    {
+        $ticket = $this->service->createTicket('Imprimante', 'Bourrage papier.', $this->requester);
+
+        $this->assertSame(TicketStatus::OPEN, $ticket->getStatus());
+        $this->assertSame($this->requester, $ticket->getCreator());
+        $this->assertSame(1, $this->repository->saveCalls);
+        $this->assertSame($ticket, $this->repository->findById($ticket->getId()));
+    }
+
+    public function testCreateTicketWithEmptyTitleIsRefused(): void
+    {
+        $this->expectException(InvalidTicketException::class);
+        $this->expectExceptionMessage('titre');
+
+        try {
+            $this->service->createTicket('   ', 'Bourrage papier.', $this->requester);
+        } finally {
+            // Quoi qu'il arrive, rien ne doit avoir été enregistré
+            $this->assertSame(0, $this->repository->saveCalls);
+        }
+    }
+
+    public function testCreateTicketWithEmptyDescriptionIsRefused(): void
+    {
+        $this->expectException(InvalidTicketException::class);
+        $this->expectExceptionMessage('description');
+
+        $this->service->createTicket('Imprimante', '', $this->requester);
+    }
+
+    // Consultation
+
+    public function testGetExistingTicketReturnsIt(): void
+    {
+        $ticket = $this->existingTicket(5, TicketStatus::OPEN);
+
+        $this->assertSame($ticket, $this->service->getTicket(5));
+    }
+
+    public function testGetMissingTicketThrowsTicketNotFound(): void
+    {
+        $this->expectException(TicketNotFoundException::class);
+        $this->expectExceptionMessage('Ticket introuvable : identifiant 999.');
+
+        $this->service->getTicket(999);
+    }
+
+    // Fermeture
+
+    public function testCloseOpenTicketSetsStatusToClosed(): void
+    {
+        $this->existingTicket(5, TicketStatus::OPEN);
+
+        $closed = $this->service->closeTicket(5);
+
+        $this->assertSame(TicketStatus::CLOSED, $closed->getStatus());
+        $this->assertSame(1, $this->repository->saveCalls);
+    }
+
+    public function testCloseTicketInProgressIsAllowed(): void
+    {
+        $this->existingTicket(5, TicketStatus::IN_PROGRESS);
+
+        $this->assertTrue($this->service->closeTicket(5)->isClosed());
+    }
+
+    public function testCloseAlreadyClosedTicketIsRefused(): void
+    {
+        $this->existingTicket(5, TicketStatus::CLOSED);
+
+        $this->expectException(TicketAlreadyClosedException::class);
+
+        try {
+            $this->service->closeTicket(5);
+        } finally {
+            $this->assertSame(0, $this->repository->saveCalls);
+        }
+    }
+
+    public function testCloseMissingTicketThrowsTicketNotFound(): void
+    {
+        $this->expectException(TicketNotFoundException::class);
+
+        $this->service->closeTicket(999);
+    }
+
+    // Suppression
+
+    public function testDeleteExistingTicketRemovesIt(): void
+    {
+        $this->existingTicket(5, TicketStatus::OPEN);
+
+        $this->service->deleteTicket(5);
+
+        $this->assertNull($this->repository->findById(5));
+        $this->assertSame(1, $this->repository->deleteCalls);
+    }
+
+    public function testDeleteMissingTicketThrowsTicketNotFound(): void
+    {
+        $this->expectException(TicketNotFoundException::class);
+
+        $this->service->deleteTicket(999);
+    }
+}

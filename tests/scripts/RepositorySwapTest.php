@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/verifier.php';
 
 use App\Entities\Client;
@@ -73,7 +73,7 @@ try {
 // Le service ne connaît que le contrat : aucune implémentation n'est nommée dans son code,
 // c'est pourquoi il n'a pas eu besoin d'être modifié pour la seconde implémentation
 echo PHP_EOL;
-$serviceCode = file_get_contents(__DIR__ . '/../src/Services/TicketService.php');
+$serviceCode = file_get_contents(__DIR__ . '/../../src/Services/TicketService.php');
 verifier('D98', "TicketService ne mentionne ni InMemoryTicketRepository ni ArrayTicketRepository", !str_contains($serviceCode, 'InMemoryTicketRepository') && !str_contains($serviceCode, 'ArrayTicketRepository'));
 verifier('D99', "TicketService n'instancie pas lui-même son repository", preg_match('/new\s+\w*Repository/', $serviceCode) === 0);
 

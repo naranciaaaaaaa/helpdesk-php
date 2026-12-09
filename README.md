@@ -107,12 +107,12 @@ php examples/demo_polymorphism.php   # notifications d'objets différents
 ## Tests réalisés
 
 ```
-php tests/TicketRepositoryTest.php      # repository (P00 à P11)
-php tests/TicketServiceRulesTest.php    # règles métier du service (S01 à S12)
-php tests/TicketControllerTest.php      # contrôleur (C01 à C08)
-php tests/TicketTest.php                # tickets et relations (jours 1 et 2)
-php tests/UserTest.php                  # héritage et classe abstraite (jour 2)
-php tests/NotificationTest.php          # interface et polymorphisme (jour 2)
+php tests/scripts/TicketRepositoryTest.php      # repository (P00 à P11)
+php tests/scripts/TicketServiceRulesTest.php    # règles métier du service (S01 à S12)
+php tests/scripts/TicketControllerTest.php      # contrôleur (C01 à C08)
+php tests/scripts/TicketTest.php                # tickets et relations (jours 1 et 2)
+php tests/scripts/UserTest.php                  # héritage et classe abstraite (jour 2)
+php tests/scripts/NotificationTest.php          # interface et polymorphisme (jour 2)
 ```
 
 Chaque test affiche `OK` ou `ÉCHEC`, puis un bilan. Un script se termine avec le code 1 si un test échoue.
