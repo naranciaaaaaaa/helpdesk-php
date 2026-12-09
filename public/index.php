@@ -10,6 +10,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Controllers\TicketController;
 use App\Entities\Client;
+use App\Entities\Technician;
 use App\Entities\TicketStatus;
 use App\Entities\Ticket;
 use App\Repositories\ArrayTicketRepository;
@@ -125,3 +126,10 @@ echo "10. Opération refusée par le service ? " . ($secondClose['success'] ? "n
 // Bonus : un ticket inexistant est signalé proprement, sans plantage
 echo PHP_EOL;
 displayResult("Consultation du ticket #999", $controller->show(999));
+
+// Bonus : affectation du deuxième ticket à un technicien (défi 3)
+$secondId = $second['ticket']['id'];
+$karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
+$assignment = $controller->assign($secondId, $karim);
+displayResult("Affectation du ticket #" . $secondId . " à " . $karim->getName(), $assignment);
+displayResult("Affectation du ticket #" . $secondId . " à " . $alice->getName(), $controller->assign($secondId, $alice));

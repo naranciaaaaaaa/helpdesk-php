@@ -5,6 +5,7 @@ require_once __DIR__ . '/verifier.php';
 
 use App\Controllers\TicketController;
 use App\Entities\Client;
+use App\Entities\Technician;
 use App\Entities\TicketStatus;
 use App\Repositories\InMemoryTicketRepository;
 use App\Services\TicketService;
@@ -46,5 +47,13 @@ $closedTwice = $controller->close(1);
 verifier('C07b', "une seconde fermeture est refusée par le service", $closedTwice['success'] === false && str_contains($closedTwice['error'], 'déjà fermé'));
 
 verifier('C08', "les créations refusées n'ont rien ajouté", count($controller->index()['tickets']) === 3);
+
+// C09 et C10 : affectation (défi 3), le contrôleur délègue la vérification du rôle au service
+$karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
+$assigned = $controller->assign(2, $karim);
+verifier('C09', "assign(2, Karim) affecte le ticket et le passe en cours", $assigned['success'] === true && $assigned['ticket']['technician'] === 'Karim Dupont' && $assigned['ticket']['status'] === TicketStatus::IN_PROGRESS->value);
+
+$refused = $controller->assign(3, $alice);
+verifier('C10', "assign(3, Alice) est refusé : Alice n'est pas technicienne", $refused['success'] === false && str_contains($refused['error'], 'technicien'));
 
 bilanDesTests();

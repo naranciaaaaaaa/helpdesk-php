@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Entities\Technician;
 use App\Entities\Ticket;
 use App\Entities\TicketStatus;
 use App\Entities\User;
+use App\Exceptions\InvalidAssignmentException;
 use App\Exceptions\InvalidTicketException;
 use App\Exceptions\TicketAlreadyClosedException;
 use App\Exceptions\TicketNotFoundException;
@@ -86,5 +88,34 @@ class TicketService
         if (!$this->repository->delete($id)) {
             throw new TicketNotFoundException($id);
         }
+    }
+
+    // Règle 5 : affectation (ou réaffectation) d'un ticket à un technicien.
+    // On reçoit un User quelconque, c'est ici que le métier vérifie qu'il est bien technicien.
+    public function assignTicket(int $ticketId, User $technician): Ticket
+    {
+        $ticket = $this->getTicket($ticketId);
+
+        if (!$technician instanceof Technician) {
+            throw new InvalidAssignmentException(
+                'Affectation refusée : ' . $technician->getName() . ' n\'a pas le rôle de technicien ('
+                . $technician->getRole() . ').'
+            );
+        }
+
+        if ($ticket->isClosed()) {
+            throw new InvalidAssignmentException(
+                'Affectation refusée : le ticket #' . $ticketId . ' est fermé.'
+            );
+        }
+
+        $ticket->assignTo($technician);
+
+        // Un ticket ouvert qui reçoit un technicien passe « en cours »
+        if ($ticket->getStatus() === TicketStatus::OPEN) {
+            $ticket->start();
+        }
+
+        return $this->repository->save($ticket);
     }
 }

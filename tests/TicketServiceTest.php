@@ -3,8 +3,10 @@
 namespace Tests;
 
 use App\Entities\Client;
+use App\Entities\Technician;
 use App\Entities\Ticket;
 use App\Entities\TicketStatus;
+use App\Exceptions\InvalidAssignmentException;
 use App\Exceptions\InvalidTicketException;
 use App\Exceptions\TicketAlreadyClosedException;
 use App\Exceptions\TicketNotFoundException;
@@ -142,5 +144,74 @@ class TicketServiceTest extends TestCase
         $this->expectException(TicketNotFoundException::class);
 
         $this->service->deleteTicket(999);
+    }
+
+    // Affectation (défi 3)
+
+    public function testNewTicketIsNotAssigned(): void
+    {
+        $ticket = $this->service->createTicket('Imprimante', 'Bourrage papier.', $this->requester);
+
+        $this->assertFalse($ticket->isAssigned());
+        $this->assertNull($ticket->getAssignedTechnician());
+    }
+
+    public function testAssignTicketToTechnicianIsSaved(): void
+    {
+        $this->existingTicket(5, TicketStatus::OPEN);
+        $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
+
+        $ticket = $this->service->assignTicket(5, $karim);
+
+        $this->assertSame($karim, $ticket->getAssignedTechnician());
+        $this->assertSame($karim, $this->repository->findById(5)->getAssignedTechnician());
+        $this->assertSame(TicketStatus::IN_PROGRESS, $ticket->getStatus());
+        $this->assertSame(1, $this->repository->saveCalls);
+    }
+
+    public function testReassignTicketToAnotherTechnician(): void
+    {
+        $this->existingTicket(5, TicketStatus::OPEN);
+        $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
+        $lea = new Technician(3, 'Léa Bernard', 'lea@example.com', 'Matériel');
+
+        $this->service->assignTicket(5, $karim);
+        $ticket = $this->service->assignTicket(5, $lea);
+
+        $this->assertSame($lea, $ticket->getAssignedTechnician());
+    }
+
+    public function testAssignTicketToNonTechnicianIsRefused(): void
+    {
+        $this->existingTicket(5, TicketStatus::OPEN);
+        $bob = new Client(4, 'Bob Durand', 'bob@example.com');
+
+        $this->expectException(InvalidAssignmentException::class);
+        $this->expectExceptionMessage('technicien');
+
+        try {
+            $this->service->assignTicket(5, $bob);
+        } finally {
+            $this->assertFalse($this->repository->findById(5)->isAssigned());
+        }
+    }
+
+    public function testAssignMissingTicketThrowsTicketNotFound(): void
+    {
+        $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
+
+        $this->expectException(TicketNotFoundException::class);
+
+        $this->service->assignTicket(999, $karim);
+    }
+
+    public function testAssignClosedTicketIsRefused(): void
+    {
+        $this->existingTicket(5, TicketStatus::CLOSED);
+        $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
+
+        $this->expectException(InvalidAssignmentException::class);
+
+        $this->service->assignTicket(5, $karim);
     }
 }

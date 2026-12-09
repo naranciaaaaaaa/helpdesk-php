@@ -76,6 +76,18 @@ class TicketController
         }
     }
 
+    // Affectation à un technicien : la vérification du rôle est faite par le service
+    public function assign(int $id, User $technician): array
+    {
+        try {
+            $ticket = $this->ticketService->assignTicket($id, $technician);
+
+            return ['success' => true, 'ticket' => $ticket->toArray()];
+        } catch (HelpdeskException $e) {
+            return $this->error($e);
+        }
+    }
+
     private function error(HelpdeskException $e): array
     {
         return ['success' => false, 'error' => $e->getMessage()];
