@@ -8,6 +8,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Controllers\TicketController;
 use App\Entities\Client;
+use App\Entities\TicketStatus;
 use App\Repositories\InMemoryTicketRepository;
 use App\Services\TicketService;
 
@@ -85,7 +86,7 @@ displayTickets($controller->index());
 
 // Étape 8 : vérification du statut
 $status = $controller->show($firstId)['ticket']['status'];
-echo PHP_EOL . "8. Le ticket #" . $firstId . " est-il fermé ? " . ($status === 'ferme' ? "oui" : "non") . PHP_EOL;
+echo PHP_EOL . "8. Le ticket #" . $firstId . " est-il fermé ? " . ($status === TicketStatus::CLOSED->value ? "oui" : "non") . PHP_EOL;
 
 // Étapes 9 et 10 : seconde fermeture, le service doit refuser
 $secondClose = $controller->close($firstId);

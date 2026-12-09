@@ -5,6 +5,7 @@ require_once __DIR__ . '/verifier.php';
 
 use App\Entities\Client;
 use App\Entities\Ticket;
+use App\Entities\TicketStatus;
 use App\Repositories\InMemoryTicketRepository;
 use App\Repositories\TicketRepositoryInterface;
 
@@ -16,15 +17,15 @@ $repository = new InMemoryTicketRepository();
 verifier('P00', "le repository respecte le contrat TicketRepositoryInterface", $repository instanceof TicketRepositoryInterface);
 
 // P01 : enregistrer un premier ticket
-$ticket1 = $repository->save(new Ticket(null, "Ordinateur ne démarre plus", "Écran noir.", "haute", "ouvert", $alice));
+$ticket1 = $repository->save(new Ticket(null, "Ordinateur ne démarre plus", "Écran noir.", "haute", TicketStatus::OPEN, $alice));
 verifier('P01', "le premier ticket reçoit l'identifiant 1", $ticket1->getId() === 1);
 
 // P02 : il est présent dans le repository
 verifier('P02', "findById(1) retourne ce ticket", $repository->findById(1) === $ticket1);
 
 // P03 et P04 : deux autres tickets, findAll() en retourne trois
-$repository->save(new Ticket(null, "Problème de connexion réseau", "Pas d'accès.", "normale", "ouvert", $alice));
-$repository->save(new Ticket(null, "Installation d'un logiciel", "VS Code.", "basse", "en_cours", $alice));
+$repository->save(new Ticket(null, "Problème de connexion réseau", "Pas d'accès.", "normale", TicketStatus::OPEN, $alice));
+$repository->save(new Ticket(null, "Installation d'un logiciel", "VS Code.", "basse", TicketStatus::IN_PROGRESS, $alice));
 verifier('P03', "les trois tickets sont numérotés 1, 2, 3", array_map(fn (Ticket $t) => $t->getId(), $repository->findAll()) === [1, 2, 3]);
 verifier('P04', "findAll() retourne trois éléments", count($repository->findAll()) === 3);
 verifier('P04b', "findById(2) retourne « Problème de connexion réseau »", $repository->findById(2)->getTitle() === "Problème de connexion réseau");
@@ -41,7 +42,7 @@ verifier('P07', "le ticket 2 n'apparaît plus dans findAll()", $remainingIds ===
 verifier('P08', "delete(999) retourne false", $repository->delete(999) === false);
 
 // P09 : après une suppression, un nouveau ticket ne réutilise pas un ancien numéro
-$ticket4 = $repository->save(new Ticket(null, "Imprimante hors service", "Bourrage papier.", "normale", "ouvert", $alice));
+$ticket4 = $repository->save(new Ticket(null, "Imprimante hors service", "Bourrage papier.", "normale", TicketStatus::OPEN, $alice));
 verifier('P09', "un nouveau ticket reçoit l'identifiant 4, pas 2", $ticket4->getId() === 4);
 
 // P10 : enregistrer de nouveau un ticket existant le met à jour sans le dupliquer

@@ -17,10 +17,10 @@ $ticket = $ticketService->createTicket(
     'Le poste ne démarre plus.',
     $alice
 );
-echo "Ticket créé : #" . $ticket->getId() . " " . $ticket->getTitle() . " (" . $ticket->getStatus() . ")" . PHP_EOL;
+echo "Ticket créé : #" . $ticket->getId() . " " . $ticket->getTitle() . " (" . $ticket->getStatus()->value . ")" . PHP_EOL;
 
 $ticketService->closeTicket($ticket->getId());
-echo "Après closeTicket() : " . $ticketService->getTicket($ticket->getId())->getStatus() . PHP_EOL;
+echo "Après closeTicket() : " . $ticketService->getTicket($ticket->getId())->getStatus()->value . PHP_EOL;
 
 // Les règles métier refusent les opérations invalides
 $attempts = [

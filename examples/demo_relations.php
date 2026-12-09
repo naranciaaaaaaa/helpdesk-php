@@ -6,6 +6,7 @@ use App\Entities\Client;
 use App\Entities\Comment;
 use App\Entities\Technician;
 use App\Entities\Ticket;
+use App\Entities\TicketStatus;
 
 echo "===== Démonstration des relations entre objets =====" . PHP_EOL . PHP_EOL;
 
@@ -21,7 +22,7 @@ $ticket = new Ticket(
     "Connexion impossible",
     "Le mot de passe est refusé depuis ce matin.",
     "haute",
-    "ouvert",
+    TicketStatus::OPEN,
     $alice
 );
 
@@ -30,7 +31,7 @@ $ticket->display();
 
 // 4. Affectation au technicien
 $ticket->assignTo($karim);
-$ticket->changeStatus('en_cours');
+$ticket->start();
 
 // 5. Deux commentaires
 $comment1 = new Comment(1, $ticket, $karim, "Pouvez-vous essayer de réinitialiser votre mot de passe ?");

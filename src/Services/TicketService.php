@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Entities\Ticket;
+use App\Entities\TicketStatus;
 use App\Entities\User;
 use App\Exceptions\InvalidTicketException;
 use App\Exceptions\TicketAlreadyClosedException;
@@ -37,7 +38,7 @@ class TicketService
 
         // Le demandeur est garanti par le type User : impossible d'appeler la méthode sans lui
         try {
-            $ticket = new Ticket(null, trim($title), trim($description), $priority, 'ouvert', $requester);
+            $ticket = new Ticket(null, trim($title), trim($description), $priority, TicketStatus::OPEN, $requester);
         } catch (InvalidArgumentException $e) {
             // Donnée refusée par l'entité (priorité inconnue...) : on la transforme en erreur métier,
             // en gardant l'exception d'origine pour ne pas masquer la cause
@@ -70,7 +71,7 @@ class TicketService
     {
         $ticket = $this->getTicket($id);
 
-        if ($ticket->getStatus() === 'ferme') {
+        if ($ticket->isClosed()) {
             throw new TicketAlreadyClosedException($id);
         }
 

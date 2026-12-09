@@ -6,6 +6,7 @@ require_once __DIR__ . '/verifier.php';
 use App\Entities\Client;
 use App\Entities\Technician;
 use App\Entities\Ticket;
+use App\Entities\TicketStatus;
 use App\Entities\User;
 
 echo "=== Jour 2, activité 2 : héritage et classe abstraite ===" . PHP_EOL;
@@ -52,7 +53,7 @@ try {
 }
 
 // U11 : un ticket ne peut être affecté qu'à un technicien
-$ticket = new Ticket(1, "Test", "Test", "normale", "ouvert", $client);
+$ticket = new Ticket(1, "Test", "Test", "normale", TicketStatus::OPEN, $client);
 try {
     $ticket->assignTo($client);
     verifier('U11', "un client ne peut pas être affecté à un ticket", false);

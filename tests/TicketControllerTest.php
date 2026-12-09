@@ -5,6 +5,7 @@ require_once __DIR__ . '/verifier.php';
 
 use App\Controllers\TicketController;
 use App\Entities\Client;
+use App\Entities\TicketStatus;
 use App\Repositories\InMemoryTicketRepository;
 use App\Services\TicketService;
 
@@ -31,11 +32,11 @@ verifier('C04', "show(999) retourne une erreur compréhensible", $missing['succe
 
 // C05 : création depuis le contrôleur
 $created = $controller->create(['title' => 'Imprimante', 'description' => 'Bourrage papier.'], $alice);
-verifier('C05', "create() crée le ticket 3 au statut « ouvert »", $created['success'] === true && $created['ticket']['id'] === 3 && $created['ticket']['status'] === 'ouvert');
+verifier('C05', "create() crée le ticket 3 au statut « ouvert »", $created['success'] === true && $created['ticket']['id'] === 3 && $created['ticket']['status'] === TicketStatus::OPEN->value);
 
 // C06 : fermeture depuis le contrôleur
 $closed = $controller->close(1);
-verifier('C06', "close(1) ferme le ticket", $closed['success'] === true && $closed['ticket']['status'] === 'ferme');
+verifier('C06', "close(1) ferme le ticket", $closed['success'] === true && $closed['ticket']['status'] === TicketStatus::CLOSED->value);
 
 // C07 : les règles métier du service restent appliquées
 $invalid = $controller->create(['title' => '   ', 'description' => 'Sans titre'], $alice);

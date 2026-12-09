@@ -7,6 +7,7 @@ use App\Entities\Client;
 use App\Entities\Comment;
 use App\Entities\Technician;
 use App\Entities\Ticket;
+use App\Entities\TicketStatus;
 use App\Interfaces\NotifiableInterface;
 use App\Services\NotificationService;
 
@@ -16,7 +17,7 @@ echo "=== Jour 2, activité 3 : interface et polymorphisme ===" . PHP_EOL;
 
 $alice = new Client(1, 'Alice Martin', 'alice@example.com');
 $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
-$ticket = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", "ouvert", $alice);
+$ticket = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", TicketStatus::OPEN, $alice);
 $comment = new Comment(1, $ticket, $karim, "Je regarde ça.");
 
 // N01 et N02 : les deux classes respectent le contrat

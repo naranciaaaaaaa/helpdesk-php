@@ -7,6 +7,7 @@ use App\Entities\Client;
 use App\Entities\Comment;
 use App\Entities\Technician;
 use App\Entities\Ticket;
+use App\Entities\TicketStatus;
 
 $alice = new Client(1, 'Alice Martin', 'alice@example.com');
 
@@ -18,7 +19,7 @@ $ticket1 = new Ticket(
     "Ordinateur ne démarre plus",
     "Le poste du bureau 12 reste sur un écran noir.",
     "haute",
-    "ouvert",
+    TicketStatus::OPEN,
     $alice
 );
 echo "T01 OK : le ticket " . $ticket1->getId() . " est créé" . PHP_EOL;
@@ -29,7 +30,7 @@ $ticket2 = new Ticket(
     "Impossible d'accéder à la messagerie",
     "Le mot de passe est refusé depuis ce matin.",
     "normale",
-    "ouvert",
+    TicketStatus::OPEN,
     $alice
 );
 
@@ -45,7 +46,7 @@ $ticket = new Ticket(
     "Problème imprimante",
     "L'imprimante du 2e étage n'imprime plus.",
     "normale",
-    "ouvert",
+    TicketStatus::OPEN,
     $alice
 );
 
@@ -91,7 +92,7 @@ echo "T05 OK : priorité « " . $ticket->getPriority() . " » acceptée" . PHP_E
 
 // T08 : fermer un ticket
 $ticket2->close();
-echo "T08 OK : le ticket 2 est à l'état « " . $ticket2->getStatus() . " »" . PHP_EOL;
+echo "T08 OK : le ticket 2 est à l'état « " . $ticket2->getStatus()->value . " »" . PHP_EOL;
 
 // T09 : accès direct à une propriété privée
 try {
@@ -101,18 +102,18 @@ try {
     echo "T09 OK : PHP refuse l'accès (" . $e->getMessage() . ")" . PHP_EOL;
 }
 
-// Bonus : un état inconnu est refusé dès la création
+// Bonus : un état inconnu est refusé dès la création (depuis le jour 3, le statut est une enum)
 try {
     new Ticket(4, "Test", "Test", "normale", "archive", $alice);
     echo "ÉCHEC : l'état archive a été accepté" . PHP_EOL;
-} catch (InvalidArgumentException $e) {
-    echo "OK : état inconnu refusé à la création (" . $e->getMessage() . ")" . PHP_EOL;
+} catch (TypeError $e) {
+    echo "OK : état inconnu refusé à la création, seul un TicketStatus est accepté" . PHP_EOL;
 }
 
 echo PHP_EOL . "=== Jour 2, activité 1 : relations entre objets ===" . PHP_EOL;
 
 $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Support utilisateur');
-$ticketRelations = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", "ouvert", $alice);
+$ticketRelations = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", TicketStatus::OPEN, $alice);
 
 // R01 : le créateur est bien l'utilisateur attendu (même objet)
 verifier('R01', "le créateur du ticket est Alice", $ticketRelations->getCreator() === $alice);
@@ -140,7 +141,7 @@ $comments = $ticketRelations->getComments();
 verifier('R06', "les commentaires récupérés sont les bons, dans l'ordre", $comments[0] === $comment1 && $comments[1] === $comment2);
 
 // R07 : un nouveau ticket démarre avec une collection vide
-$ticketVide = new Ticket(13, "Écran qui clignote", "Écran du poste 4.", "basse", "ouvert", $alice);
+$ticketVide = new Ticket(13, "Écran qui clignote", "Écran du poste 4.", "basse", TicketStatus::OPEN, $alice);
 verifier('R07', "un nouveau ticket n'a aucun commentaire", $ticketVide->getComments() === []);
 
 // R08 : un commentaire d'un autre ticket est refusé

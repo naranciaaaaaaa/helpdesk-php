@@ -13,7 +13,7 @@ class Ticket implements NotifiableInterface
     private string $title;
     private string $description;
     private string $priority;
-    private string $status;
+    private TicketStatus $status;
 
     // Relations avec les autres objets
     private User $creator;
@@ -27,7 +27,7 @@ class Ticket implements NotifiableInterface
         string $title,
         string $description,
         string $priority,
-        string $status,
+        TicketStatus $status,
         User $creator
     ) {
         $this->id = $id;
@@ -76,7 +76,7 @@ class Ticket implements NotifiableInterface
         return $this->priority;
     }
 
-    public function getStatus(): string
+    public function getStatus(): TicketStatus
     {
         return $this->status;
     }
@@ -138,7 +138,7 @@ class Ticket implements NotifiableInterface
             'title'       => $this->title,
             'description' => $this->description,
             'priority'    => $this->priority,
-            'status'      => $this->status,
+            'status'      => $this->status->value,
             'requester'   => $this->creator->getName(),
             'technician'  => $this->assignedTechnician?->getName(),
             'comments'    => $this->countComments(),
@@ -149,14 +149,8 @@ class Ticket implements NotifiableInterface
 
     public function getNotificationMessage(): string
     {
-        $statusLabels = [
-            'ouvert'   => 'ouvert',
-            'en_cours' => 'en cours de traitement',
-            'ferme'    => 'fermé',
-        ];
-
         return 'Le ticket #' . $this->id . ' "' . $this->title . '" est actuellement '
-            . $statusLabels[$this->status] . '.';
+            . $this->status->label() . '.';
     }
 
     // Méthodes métier
@@ -166,7 +160,7 @@ class Ticket implements NotifiableInterface
         echo "Ticket n°" . $this->id . " : " . $this->title . PHP_EOL;
         echo "  Description : " . $this->description . PHP_EOL;
         echo "  Priorité    : " . $this->priority . PHP_EOL;
-        echo "  État        : " . $this->status . PHP_EOL;
+        echo "  État        : " . $this->status->value . PHP_EOL;
         echo "  Créé par    : " . $this->creator->getName() . PHP_EOL;
 
         $technicianName = $this->isAssigned()
@@ -205,23 +199,24 @@ class Ticket implements NotifiableInterface
         $this->priority = $priority;
     }
 
-    public function changeStatus(string $status): void
+    // Le type TicketStatus suffit à garantir un statut valide : plus besoin de liste à vérifier
+    public function changeStatus(TicketStatus $status): void
     {
-        $allowedStatuses = [
-            'ouvert',
-            'en_cours',
-            'ferme'
-        ];
-
-        if (!in_array($status, $allowedStatuses, true)) {
-            throw new InvalidArgumentException('État invalide.');
-        }
-
         $this->status = $status;
+    }
+
+    public function start(): void
+    {
+        $this->changeStatus(TicketStatus::IN_PROGRESS);
     }
 
     public function close(): void
     {
-        $this->changeStatus('ferme');
+        $this->changeStatus(TicketStatus::CLOSED);
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->status === TicketStatus::CLOSED;
     }
 }

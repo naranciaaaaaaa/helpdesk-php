@@ -4,6 +4,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/verifier.php';
 
 use App\Entities\Client;
+use App\Entities\TicketStatus;
 use App\Exceptions\InvalidTicketException;
 use App\Exceptions\TicketAlreadyClosedException;
 use App\Exceptions\TicketNotFoundException;
@@ -18,7 +19,7 @@ $service = new TicketService($repository);
 
 // S01 et S02 : création valide, ticket enregistré
 $ticket = $service->createTicket('Ordinateur en panne', 'Le poste ne démarre plus.', $alice);
-verifier('S01', "un ticket valide est créé avec le statut « ouvert »", $ticket->getStatus() === 'ouvert');
+verifier('S01', "un ticket valide est créé avec le statut « ouvert »", $ticket->getStatus() === TicketStatus::OPEN);
 verifier('S01b', "le ticket est associé à son demandeur", $ticket->getCreator() === $alice);
 verifier('S02', "le ticket est enregistré dans le repository", $repository->findById($ticket->getId()) === $ticket);
 
@@ -41,7 +42,7 @@ try {
 
 // S05 et S06 : fermer un ticket ouvert
 $service->closeTicket($ticket->getId());
-verifier('S06', "après closeTicket(), le statut est « ferme »", $service->getTicket($ticket->getId())->getStatus() === 'ferme');
+verifier('S06', "après closeTicket(), le statut est « ferme »", $service->getTicket($ticket->getId())->getStatus() === TicketStatus::CLOSED);
 
 // S07 et S08 : seconde fermeture refusée
 try {
