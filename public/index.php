@@ -1,0 +1,89 @@
+<?php
+
+// Point d'entrée de l'application Helpdesk.
+// Lancement depuis la racine du projet : php public/index.php
+
+// 1. Chargement automatique des classes
+require_once __DIR__ . '/../src/bootstrap.php';
+
+use App\Controllers\TicketController;
+use App\Entities\Client;
+use App\Repositories\InMemoryTicketRepository;
+use App\Services\TicketService;
+
+// 2, 3 et 4. Assemblage des couches : repository -> service -> contrôleur
+$repository = new InMemoryTicketRepository();
+$service = new TicketService($repository);
+$controller = new TicketController($service);
+
+// Affichage d'une liste de tickets retournée par le contrôleur
+function displayTickets(array $response): void
+{
+    foreach ($response['tickets'] as $ticket) {
+        echo "  #" . $ticket['id'] . " " . $ticket['title'] . " [" . $ticket['status'] . "]"
+            . " - demandé par " . $ticket['requester'] . PHP_EOL;
+    }
+}
+
+// Affichage du résultat d'une action (succès ou erreur métier)
+function displayResult(string $action, array $response): void
+{
+    if ($response['success']) {
+        $ticket = $response['ticket'];
+        echo $action . " : OK, ticket #" . $ticket['id'] . " « " . $ticket['title'] . " » [" . $ticket['status'] . "]" . PHP_EOL;
+    } else {
+        echo $action . " : refusé, " . $response['error'] . PHP_EOL;
+    }
+}
+
+echo "===== Helpdesk : scénario complet =====" . PHP_EOL . PHP_EOL;
+
+// 5. Scénario de démonstration
+
+// Étape 1 : un utilisateur demandeur
+$alice = new Client(1, 'Alice Martin', 'alice@example.com');
+echo "1. Demandeur : " . $alice->getDisplayName() . PHP_EOL;
+
+// Étapes 2 et 3 : deux tickets
+$first = $controller->create([
+    'title'       => 'Écran noir au démarrage',
+    'description' => "Le poste reste sur un écran noir après le logo.",
+    'priority'    => 'haute',
+], $alice);
+displayResult("2. Création du premier ticket", $first);
+
+$second = $controller->create([
+    'title'       => 'Problème de messagerie',
+    'description' => "Les e-mails n'arrivent plus depuis ce matin.",
+], $alice);
+displayResult("3. Création du deuxième ticket", $second);
+
+$firstId = $first['ticket']['id'];
+
+// Étape 4 : liste des tickets
+echo PHP_EOL . "4. Liste des tickets :" . PHP_EOL;
+displayTickets($controller->index());
+
+// Étape 5 : consultation du premier ticket
+echo PHP_EOL;
+displayResult("5. Consultation du ticket #" . $firstId, $controller->show($firstId));
+
+// Étape 6 : fermeture du premier ticket
+displayResult("6. Fermeture du ticket #" . $firstId, $controller->close($firstId));
+
+// Étape 7 : nouvelle liste
+echo PHP_EOL . "7. Liste après fermeture :" . PHP_EOL;
+displayTickets($controller->index());
+
+// Étape 8 : vérification du statut
+$status = $controller->show($firstId)['ticket']['status'];
+echo PHP_EOL . "8. Le ticket #" . $firstId . " est-il fermé ? " . ($status === 'ferme' ? "oui" : "non") . PHP_EOL;
+
+// Étapes 9 et 10 : seconde fermeture, le service doit refuser
+$secondClose = $controller->close($firstId);
+displayResult("9. Seconde fermeture du ticket #" . $firstId, $secondClose);
+echo "10. Opération refusée par le service ? " . ($secondClose['success'] ? "non" : "oui") . PHP_EOL;
+
+// Bonus : un ticket inexistant est signalé proprement, sans plantage
+echo PHP_EOL;
+displayResult("Consultation du ticket #999", $controller->show(999));

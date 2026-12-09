@@ -2,117 +2,112 @@
 
 ## Présentation
 
-Helpdesk est une application interne de gestion des incidents informatiques. Les collaborateurs signalent un problème (ordinateur en panne, accès bloqué, imprimante hors service), un ticket est créé, puis un technicien le prend en charge, échange avec l'utilisateur par des commentaires et le suit jusqu'à sa fermeture.
+Helpdesk est une application interne de gestion des incidents informatiques. Les collaborateurs signalent un problème (ordinateur en panne, accès bloqué, imprimante hors service), un ticket est créé, puis l'équipe informatique le consulte, l'affecte à un technicien et le suit jusqu'à sa fermeture.
 
-Le projet est construit en programmation orientée objet, sans base de données ni interface web pour l'instant. Les objets sont créés directement dans les scripts PHP.
+Le projet est construit en programmation orientée objet, sans base de données ni interface web pour l'instant.
 
 - **Jour 1** : classes `Ticket` et `Utilisateur`, encapsulation et règles de validation.
 - **Jour 2** : relations entre objets, héritage, classe abstraite, interface et polymorphisme.
+- **Jour 3** : architecture en couches (entités, repository, service, contrôleur), namespaces et chargement automatique des classes.
 
 ## Prérequis techniques
 
-- PHP 8.4 en ligne de commande
+- PHP 8.4 en ligne de commande (PHP 8.4.28, installé avec WampServer)
 - Git
 - Un éditeur de code (Visual Studio Code)
 
-## Version de PHP utilisée
-
-PHP 8.4.28 (CLI), installé avec WampServer.
-
-## Exécution
+## Lancement
 
 Depuis la racine du projet :
 
 ```
-php index.php                          # scénario complet avec trois tickets
-php examples/demo_relations.php        # ticket, créateur, technicien et commentaires
-php examples/demo_inheritance.php      # Client et Technician héritent de User
-php examples/demo_polymorphism.php     # notifications d'objets différents
+php public/index.php
 ```
 
-## Tests
+Le scénario complet s'affiche dans le terminal : création d'un demandeur et de deux tickets, liste, consultation, fermeture, puis refus d'une seconde fermeture.
+
+## Architecture en couches
+
+Chaque couche a une seule responsabilité. Une demande traverse les couches dans cet ordre :
 
 ```
-php tests/TicketTest.php          # tickets (T01 à T09) et relations (R01 à R08)
-php tests/UserTest.php            # héritage et classe abstraite (U01 à U11)
-php tests/NotificationTest.php    # interface et polymorphisme (N01 à N10)
+public/index.php  ->  Controller  ->  Service  ->  Repository  ->  stockage en mémoire
 ```
 
-Chaque test affiche `OK` ou `ÉCHEC`, puis un bilan. Les tests n'utilisent pas `assert()`, qui peut être désactivé selon la configuration de PHP : ils passent par une petite fonction `verifier()` (`tests/verifier.php`). Un script se termine avec le code 1 si un test échoue.
+| Couche | Rôle | Classes |
+|---|---|---|
+| Entities | Représenter les objets métier | `Ticket`, `User`, `Client`, `Technician`, `Comment` |
+| Repositories | Ranger, retrouver et supprimer les tickets | `TicketRepositoryInterface`, `InMemoryTicketRepository` |
+| Services | Appliquer les règles métier | `TicketService`, `NotificationService` |
+| Controllers | Recevoir une demande, appeler le service, mettre en forme la réponse | `TicketController` |
+| Interfaces | Contrats partagés | `NotifiableInterface` |
+
+Le contrôleur ne contient aucune règle métier et ne touche jamais au repository. Le service ne sait pas comment les tickets sont stockés : il ne connaît que l'interface du repository, ce qui permettra de passer à MySQL au jour 4 sans le modifier.
 
 ## Organisation du projet
 
 ```
 helpdesk/
+├── public/
+│   └── index.php                         # point d'entrée, scénario complet
 ├── src/
-│   ├── Entity/
-│   │   ├── User.php            # classe abstraite : id, nom, e-mail
-│   │   ├── Client.php          # hérite de User
-│   │   ├── Technician.php      # hérite de User, ajoute une spécialité
-│   │   ├── Ticket.php          # créateur, technicien affecté, commentaires
-│   │   └── Comment.php         # message lié à un ticket
-│   ├── Contract/
+│   ├── Entities/
+│   │   ├── User.php                      # classe abstraite : id, nom, e-mail
+│   │   ├── Client.php                    # hérite de User
+│   │   ├── Technician.php                # hérite de User, ajoute une spécialité
+│   │   ├── Ticket.php                    # créateur, technicien, commentaires
+│   │   └── Comment.php
+│   ├── Repositories/
+│   │   ├── TicketRepositoryInterface.php # contrat : save, findById, findAll, delete
+│   │   └── InMemoryTicketRepository.php  # stockage dans un tableau PHP
+│   ├── Services/
+│   │   ├── TicketService.php             # règles métier des tickets
+│   │   └── NotificationService.php       # affichage polymorphe des notifications
+│   ├── Controllers/
+│   │   └── TicketController.php          # index, show, create, close
+│   ├── Interfaces/
 │   │   └── NotifiableInterface.php
-│   ├── notifications.php       # fonction polymorphe displayNotification()
-│   └── bootstrap.php           # chargement de toutes les classes
-├── examples/
-│   ├── demo_relations.php
-│   ├── demo_inheritance.php
-│   └── demo_polymorphism.php
-├── tests/
-│   ├── TicketTest.php
-│   ├── UserTest.php
-│   ├── NotificationTest.php
-│   └── verifier.php            # aide d'affichage des tests
-├── docs/
-│   ├── modelisation.md         # analyse des objets métier (jour 1)
-│   ├── bilan-j1.md             # questions de recul du jour 1
-│   ├── relations-objets.md     # schéma et justification des relations
-│   └── bilan-jour-2.md         # questions de réflexion du jour 2
-├── index.php
+│   └── bootstrap.php                     # chargement automatique PSR-4
+├── examples/                             # une démonstration par notion
+├── tests/                                # un script de test par partie
+├── docs/                                 # modélisation et bilans
 └── README.md
 ```
 
-## Fonctionnalités réalisées au jour 2
+## Fonctionnalités disponibles
 
-### Relations entre objets
+- Créer un ticket : titre et description obligatoires, statut initial « ouvert », demandeur obligatoire
+- Lister les tickets et consulter un ticket par son identifiant
+- Fermer un ticket, avec refus si le ticket est déjà fermé
+- Supprimer un ticket, avec erreur explicite si le ticket n'existe pas
+- Chaque action du contrôleur retourne un tableau `['success' => true, ...]` ou `['success' => false, 'error' => message]` : une erreur métier ne fait jamais planter l'application
 
-- Un ticket connaît son créateur, un objet `User` passé au constructeur (`getCreator()`)
-- Un ticket peut être affecté à un technicien (`assignTo()`, `getAssignedTechnician()`, `unassign()`, `isAssigned()`). Sans affectation, `getAssignedTechnician()` retourne `null`
-- Un ticket contient une collection de commentaires, initialisée vide (`addComment()`, `getComments()`, `countComments()`). Un commentaire qui appartient à un autre ticket est refusé
-- `display()` affiche le créateur, le technicien et les commentaires
+## Démonstrations
 
-### Héritage et classe abstraite
+```
+php examples/demo_repository.php     # repository en mémoire (jour 3)
+php examples/demo_service.php        # règles métier du service (jour 3)
+php examples/demo_controller.php     # réponses du contrôleur (jour 3)
+php examples/demo_jour1.php          # scénario du jour 1
+php examples/demo_relations.php      # ticket, créateur, technicien et commentaires
+php examples/demo_inheritance.php    # Client et Technician héritent de User
+php examples/demo_polymorphism.php   # notifications d'objets différents
+```
 
-- `User` est abstraite : `new User(...)` est impossible
-- Les informations communes (id, nom, e-mail) et la validation de l'e-mail sont écrites une seule fois dans `User`
-- `Client` et `Technician` héritent de `User`. Chacun redéfinit `getRole()` (« Client », « Technicien »)
-- `Technician` ajoute une spécialité et appelle `parent::__construct()` pour initialiser la partie commune
-- `getDisplayName()` utilise le rôle propre à chaque classe ; `Technician` la redéfinit pour y ajouter sa spécialité
+## Tests réalisés
 
-### Interface et polymorphisme
+```
+php tests/TicketRepositoryTest.php      # repository (P00 à P11)
+php tests/TicketServiceRulesTest.php    # règles métier du service (S01 à S12)
+php tests/TicketControllerTest.php      # contrôleur (C01 à C08)
+php tests/TicketTest.php                # tickets et relations (jours 1 et 2)
+php tests/UserTest.php                  # héritage et classe abstraite (jour 2)
+php tests/NotificationTest.php          # interface et polymorphisme (jour 2)
+```
 
-- `NotifiableInterface` impose la méthode `getNotificationMessage(): string`
-- `Ticket` et `Comment` l'implémentent avec un message adapté (identifiant, titre et état pour le ticket ; auteur et numéro de ticket pour le commentaire)
-- `displayNotification(NotifiableInterface $item)` affiche le message de n'importe quel objet notifiable, sans `instanceof`
+Chaque test affiche `OK` ou `ÉCHEC`, puis un bilan. Un script se termine avec le code 1 si un test échoue.
 
-### Rappel du jour 1
+## Limites connues
 
-- Propriétés privées : toute modification passe par les méthodes de la classe
-- Titre vide, priorité ou état inconnus et e-mail mal formé déclenchent une `InvalidArgumentException`
-
-## Choix de conception
-
-- **Ancienne classe `Utilisateur`** : renommée `User` et transformée en classe abstraite, comme le demande le TP. Le prénom et le nom ont été regroupés dans une seule propriété `name`, qui correspond aux informations communes demandées (identifiant, nom, e-mail).
-- **Rangement** : les classes ont été déplacées dans `src/Entity/` et l'interface dans `src/Contract/`, selon l'organisation conseillée. Un seul fichier `src/bootstrap.php` charge tout, dans le bon ordre (l'interface et le parent avant les enfants).
-- **Créateur de type `User`** : n'importe quel utilisateur peut créer un ticket. En revanche, `assignTo()` n'accepte qu'un `Technician` : PHP refuse d'affecter un client (test U11).
-- **Commentaire lié à son ticket** : `Comment` garde une référence vers son ticket, ce qui lui permet d'indiquer le numéro du ticket dans sa notification. `addComment()` vérifie que le commentaire appartient bien à ce ticket.
-- **Date des commentaires** : enregistrée avec `DateTimeImmutable` à la création.
-
-## Difficultés rencontrées
-
-- PHP n'était pas reconnu dans le terminal : il était installé avec WampServer mais son dossier n'était pas dans le PATH de Windows. Ajout de `C:\wamp64\bin\php\php8.4.28` au PATH.
-- Git ne versionne pas les dossiers vides : `src`, `tests` et `docs` n'apparaissent sur GitHub qu'une fois qu'ils contiennent un fichier.
-- Le passage de `Utilisateur` à `User` abstraite a cassé tous les `new Utilisateur(...)` : ils ont été remplacés par `new Client(...)` ou `new Technician(...)`.
-- Ajouter un créateur obligatoire au constructeur de `Ticket` a obligé à mettre à jour tous les tickets déjà créés dans `index.php` et dans les tests.
-- L'ordre de chargement compte : une classe enfant ou une classe qui implémente une interface doit être chargée après son parent ou son interface.
+- Les tickets sont stockés en mémoire : ils disparaissent à la fin du script. La persistance MySQL arrive au jour 4.
+- L'application s'utilise dans le terminal, il n'y a pas encore d'interface web.
