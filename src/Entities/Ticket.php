@@ -130,6 +130,21 @@ class Ticket implements NotifiableInterface
         return count($this->comments);
     }
 
+    // Données du ticket sous forme de tableau, pratique pour l'affichage ou une réponse JSON
+    public function toArray(): array
+    {
+        return [
+            'id'          => $this->id,
+            'title'       => $this->title,
+            'description' => $this->description,
+            'priority'    => $this->priority,
+            'status'      => $this->status,
+            'requester'   => $this->creator->getName(),
+            'technician'  => $this->assignedTechnician?->getName(),
+            'comments'    => $this->countComments(),
+        ];
+    }
+
     // Contrat NotifiableInterface
 
     public function getNotificationMessage(): string
