@@ -9,6 +9,7 @@ require_once __DIR__ . '/verifier.php';
 
 use App\Controllers\TicketController;
 use App\Database\Database;
+use App\Entities\Admin;
 use App\Entities\Client;
 use App\Repositories\TicketRepository;
 use App\Repositories\UserRepository;
@@ -75,15 +76,16 @@ verifier('W09', "un auteur qui n'existe pas : refus expliqué", $response['succe
 
 verifier('W10', "les créations refusées n'ont rien ajouté dans la base", $count() === $before + 1);
 
-// Modification du statut
-$response = $controller->updateStatus($id, 'waiting');
+// Modification du statut, par un administrateur
+$admin = new Admin(999998, 'Admin Test', 'admin-test@example.com');
+$response = $controller->updateStatus($id, 'waiting', $admin);
 verifier('W11', "le statut passe à « waiting » dans la base", $response['success'] === true && ligne($pdo, $id)['status'] === 'waiting');
 
-$response = $controller->updateStatus($id, 'perdu');
+$response = $controller->updateStatus($id, 'perdu', $admin);
 verifier('W12', "un statut inconnu est refusé", $response['success'] === false && ligne($pdo, $id)['status'] === 'waiting');
 
-$controller->updateStatus($id, 'closed');
-$response = $controller->updateStatus($id, 'open');
+$controller->updateStatus($id, 'closed', $admin);
+$response = $controller->updateStatus($id, 'open', $admin);
 verifier('W13', "un ticket fermé ne peut plus changer de statut", $response['success'] === false && ligne($pdo, $id)['status'] === 'closed');
 
 // Séparation des responsabilités : le SQL et PDO ne sont que dans les repositories

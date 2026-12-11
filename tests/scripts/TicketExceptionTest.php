@@ -33,14 +33,14 @@ try {
 }
 
 // E05 : l'erreur gérée n'interrompt pas l'application
-$response = $controller->show(999);
-verifier('E05', "le contrôleur répond proprement au lieu de planter", $response === ['success' => false, 'error' => 'Ticket introuvable : identifiant 999.']);
+$response = $controller->show(999, $alice);
+verifier('E05', "le contrôleur répond proprement au lieu de planter", $response === ['success' => false, 'error' => 'Ticket introuvable : identifiant 999.', 'code' => 404]);
 echo "         (si l'application avait planté, cette ligne ne s'afficherait pas)" . PHP_EOL;
 
 // E06 : erreur métier ou erreur de programmation
 verifier('E06', "toutes les erreurs métier héritent de HelpdeskException", is_subclass_of(TicketNotFoundException::class, HelpdeskException::class) && is_subclass_of(InvalidTicketException::class, HelpdeskException::class));
 try {
-    $controller->show('abc');
+    $controller->show('abc', $alice);
     verifier('E07', "une erreur de programmation n'est pas cachée par le contrôleur", false);
 } catch (TypeError $e) {
     verifier('E07', "une erreur de programmation (TypeError) n'est pas cachée par le contrôleur", true);

@@ -36,6 +36,17 @@ class UserRepository
         return $this->loaded[$id] = $this->hydrate($row);
     }
 
+    // Retourne la ligne complète, avec le hash du mot de passe.
+    // Réservée à la connexion : partout ailleurs, on utilise findById().
+    public function findByEmail(string $email): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT * FROM users WHERE email = :email LIMIT 1');
+        $statement->execute(['email' => $email]);
+        $row = $statement->fetch();
+
+        return $row ?: null;
+    }
+
     // Transforme une ligne de la table users en objet : c'est le rôle qui décide de la classe
     private function hydrate(array $row): User
     {

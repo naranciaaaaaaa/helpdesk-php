@@ -164,6 +164,7 @@ class Ticket implements NotifiableInterface
             'requester'   => $this->creator->getName(),
             'technician'  => $this->assignedTechnician?->getName(),
             'comments'    => $this->countComments(),
+            'created_at'  => $this->createdAt?->format('d/m/Y H:i'),
         ];
     }
 

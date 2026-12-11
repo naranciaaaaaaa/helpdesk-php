@@ -2,16 +2,19 @@
 
 namespace App\Services;
 
+use App\Entities\Client;
 use App\Entities\Technician;
 use App\Entities\Ticket;
 use App\Entities\TicketStatus;
 use App\Entities\User;
+use App\Exceptions\AccessDeniedException;
 use App\Exceptions\InvalidAssignmentException;
 use App\Exceptions\InvalidTicketException;
 use App\Exceptions\TicketAlreadyClosedException;
 use App\Exceptions\TicketNotFoundException;
 use App\Repositories\TicketRepositoryInterface;
 use App\Repositories\UserRepository;
+use App\Security\TicketPolicy;
 use InvalidArgumentException;
 
 // Le service regroupe les règles métier des tickets.
@@ -27,7 +30,8 @@ class TicketService
     // Il est absent avec les repositories en mémoire du jour 3, qui n'ont pas d'utilisateurs enregistrés.
     public function __construct(
         private TicketRepositoryInterface $repository,
-        private ?UserRepository $users = null
+        private ?UserRepository $users = null,
+        private TicketPolicy $policy = new TicketPolicy()
     ) {
     }
 
@@ -99,10 +103,73 @@ class TicketService
         return $this->repository->findAll();
     }
 
-    /** @return Ticket[] les tickets créés par cet utilisateur */
-    public function getTicketsByUser(User $user): array
+    // Actions demandées par un utilisateur connecté : ses droits sont vérifiés avant d'agir.
+    // Le ticket est cherché d'abord, pour distinguer « introuvable » de « interdit ».
+
+    /** @return Ticket[] les tickets que cet utilisateur a le droit de voir */
+    public function getTicketsFor(User $actor): array
     {
-        return $this->repository->findByUserId($user->getId());
+        // Un client ne voit que les siens : MySQL fait le tri
+        if ($actor instanceof Client) {
+            return $this->repository->findByUserId($actor->getId());
+        }
+
+        return array_values(array_filter(
+            $this->repository->findAll(),
+            fn (Ticket $ticket) => $this->policy->canView($actor, $ticket)
+        ));
+    }
+
+    public function getTicketFor(User $actor, int $id): Ticket
+    {
+        $ticket = $this->getTicket($id);
+
+        if (!$this->policy->canView($actor, $ticket)) {
+            throw new AccessDeniedException("Accès refusé : vous n'avez pas le droit de consulter ce ticket.");
+        }
+
+        return $ticket;
+    }
+
+    public function changeStatusFor(User $actor, int $id, string $status): Ticket
+    {
+        $this->checkCanManage($actor, $id);
+
+        return $this->changeStatus($id, $status);
+    }
+
+    public function assignTicketFor(User $actor, int $id, User $technician): Ticket
+    {
+        $this->checkCanManage($actor, $id);
+
+        return $this->assignTicket($id, $technician);
+    }
+
+    public function deleteTicketFor(User $actor, int $id): void
+    {
+        if (!$this->policy->canDelete($actor, $this->getTicket($id))) {
+            throw new AccessDeniedException('Accès refusé : seul un administrateur peut supprimer un ticket.');
+        }
+
+        $this->deleteTicket($id);
+    }
+
+    // Pour que la page n'affiche que les boutons utiles
+    public function canManage(User $actor, Ticket $ticket): bool
+    {
+        return $this->policy->canManage($actor, $ticket);
+    }
+
+    public function canDelete(User $actor, Ticket $ticket): bool
+    {
+        return $this->policy->canDelete($actor, $ticket);
+    }
+
+    private function checkCanManage(User $actor, int $id): void
+    {
+        if (!$this->policy->canManage($actor, $this->getTicket($id))) {
+            throw new AccessDeniedException("Accès refusé : vous n'avez pas le droit de modifier ce ticket.");
+        }
     }
 
     // Règle 6 : modification du statut. Le statut arrive en texte, car il vient d'un formulaire.
