@@ -14,9 +14,15 @@
         <?php if ($user !== null): ?>
             <div class="d-flex align-items-center gap-3">
                 <span class="text-white"><?= e($user->getName()) ?> (<?= e($user->getRole()) ?>)</span>
-                <a class="btn btn-outline-light btn-sm" href="logout.php">Se déconnecter</a>
+                <form method="post" action="logout.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                    <button class="btn btn-outline-light btn-sm">Se déconnecter</button>
+                </form>
             </div>
         <?php endif; ?>
     </div>
 </nav>
 <main class="container">
+<?php if ($flash !== null): ?>
+    <div class="alert alert-success" role="status"><?= e($flash) ?></div>
+<?php endif; ?>

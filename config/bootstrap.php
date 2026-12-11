@@ -12,6 +12,7 @@ use App\Database\Database;
 use App\Http\Page;
 use App\Repositories\TicketRepository;
 use App\Repositories\UserRepository;
+use App\Security\Csrf;
 use App\Security\Session;
 use App\Services\AuthService;
 use App\Services\TicketService;
@@ -43,4 +44,4 @@ $users = new UserRepository($pdo);
 
 $auth = new AuthController(new AuthService($users), $users, $session);
 $tickets = new TicketController(new TicketService(new TicketRepository($pdo, $users), $users));
-$page = new Page($auth, __DIR__ . '/../templates');
+$page = new Page($auth, $session, new Csrf($session), __DIR__ . '/../templates');

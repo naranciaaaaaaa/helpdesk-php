@@ -12,6 +12,7 @@ if ($auth->currentUser() !== null) {
 $error = null;
 
 if ($page->isPost()) {
+    $page->requirePost();
     $response = $auth->login($page->post('email'), $page->post('password'));
 
     if ($response['success']) {

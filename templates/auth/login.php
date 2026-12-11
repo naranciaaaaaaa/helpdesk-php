@@ -9,6 +9,7 @@
                 <?php endif; ?>
 
                 <form method="post" action="login.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                     <div class="mb-3">
                         <label class="form-label" for="email">Adresse e-mail</label>
                         <input class="form-control" type="email" id="email" name="email"

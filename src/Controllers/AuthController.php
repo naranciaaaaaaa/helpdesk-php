@@ -25,8 +25,10 @@ class AuthController
             return ['success' => false, 'error' => 'E-mail ou mot de passe incorrect.'];
         }
 
-        // Nouvel identifiant de session : celui d'avant la connexion ne sert plus à rien
+        // Nouvel identifiant de session : celui d'avant la connexion ne sert plus à rien,
+        // et l'ancien jeton CSRF non plus
         $this->session->regenerate();
+        $this->session->remove('csrf_token');
 
         // Uniquement ce qui est utile : le hash du mot de passe ne va pas dans la session
         $this->session->set('user', [
