@@ -42,7 +42,7 @@ try {
 
 // S05 et S06 : fermer un ticket ouvert
 $service->closeTicket($ticket->getId());
-verifier('S06', "après closeTicket(), le statut est « ferme »", $service->getTicket($ticket->getId())->getStatus() === TicketStatus::CLOSED);
+verifier('S06', "après closeTicket(), le statut est « fermé »", $service->getTicket($ticket->getId())->getStatus() === TicketStatus::CLOSED);
 
 // S07 et S08 : seconde fermeture refusée
 try {

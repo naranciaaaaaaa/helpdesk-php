@@ -46,8 +46,8 @@ function chooseRepository(array $arguments): TicketRepositoryInterface
     $accounting = new Client(50, 'Service comptabilité', 'compta@example.com');
 
     return new ArrayTicketRepository([
-        new Ticket(null, 'Imprimante hors service', 'Bourrage papier au 2e étage.', 'normale', TicketStatus::IN_PROGRESS, $accounting),
-        new Ticket(null, 'Accès VPN refusé', 'Le VPN refuse la connexion depuis la mise à jour.', 'haute', TicketStatus::OPEN, $accounting),
+        new Ticket(null, 'Imprimante hors service', 'Bourrage papier au 2e étage.', 'normal', TicketStatus::IN_PROGRESS, $accounting),
+        new Ticket(null, 'Accès VPN refusé', 'Le VPN refuse la connexion depuis la mise à jour.', 'high', TicketStatus::OPEN, $accounting),
     ]);
 }
 
@@ -87,7 +87,7 @@ echo "1. Demandeur : " . $alice->getDisplayName() . PHP_EOL;
 $first = $controller->create([
     'title'       => 'Écran noir au démarrage',
     'description' => "Le poste reste sur un écran noir après le logo.",
-    'priority'    => 'haute',
+    'priority'    => 'high',
 ], $alice);
 displayResult("2. Création du premier ticket", $first);
 

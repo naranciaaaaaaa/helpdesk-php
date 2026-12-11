@@ -16,7 +16,7 @@ $ticket1 = new Ticket(
     1,
     "Ordinateur ne démarre plus",
     "Le poste reste sur un écran noir au démarrage.",
-    "haute",
+    "high",
     TicketStatus::OPEN,
     $alice
 );
@@ -25,7 +25,7 @@ $ticket2 = new Ticket(
     2,
     "Problème de connexion Wi-Fi",
     "Le réseau Wi-Fi se coupe toutes les dix minutes.",
-    "normale",
+    "normal",
     TicketStatus::OPEN,
     $alice
 );
@@ -34,7 +34,7 @@ $ticket3 = new Ticket(
     3,
     "Accès à la messagerie impossible",
     "Le mot de passe est refusé depuis ce matin.",
-    "critique",
+    "urgent",
     TicketStatus::OPEN,
     $alice
 );
@@ -50,8 +50,8 @@ foreach ($tickets as $ticket) {
 // 3. Modifications, toujours par les méthodes publiques
 echo PHP_EOL . "===== Modifications =====" . PHP_EOL;
 
-$ticket2->changePriority("haute");
-echo "Ticket 2 : priorité passée à « haute »" . PHP_EOL;
+$ticket2->changePriority("high");
+echo "Ticket 2 : priorité passée à « high »" . PHP_EOL;
 
 $ticket1->changeTitle("Ordinateur bloqué sur écran noir");
 echo "Ticket 1 : titre modifié" . PHP_EOL;

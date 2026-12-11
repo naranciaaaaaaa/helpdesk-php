@@ -17,7 +17,7 @@ echo "=== Jour 2, activité 3 : interface et polymorphisme ===" . PHP_EOL;
 
 $alice = new Client(1, 'Alice Martin', 'alice@example.com');
 $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Réseau');
-$ticket = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", TicketStatus::OPEN, $alice);
+$ticket = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "high", TicketStatus::OPEN, $alice);
 $comment = new Comment(1, $ticket, $karim, "Je regarde ça.");
 
 // N01 et N02 : les deux classes respectent le contrat

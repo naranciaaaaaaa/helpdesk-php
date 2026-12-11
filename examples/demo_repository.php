@@ -13,9 +13,9 @@ $alice = new Client(1, 'Alice Martin', 'alice@example.com');
 $repository = new InMemoryTicketRepository();
 
 // Les tickets sont créés sans identifiant (null) : le repository les numérote
-$repository->save(new Ticket(null, "Ordinateur ne démarre plus", "Écran noir au démarrage.", "haute", TicketStatus::OPEN, $alice));
-$repository->save(new Ticket(null, "Problème de connexion réseau", "Le câble est branché mais pas d'accès.", "normale", TicketStatus::OPEN, $alice));
-$repository->save(new Ticket(null, "Installation d'un logiciel", "Besoin de VS Code sur le poste 4.", "basse", TicketStatus::IN_PROGRESS, $alice));
+$repository->save(new Ticket(null, "Ordinateur ne démarre plus", "Écran noir au démarrage.", "high", TicketStatus::OPEN, $alice));
+$repository->save(new Ticket(null, "Problème de connexion réseau", "Le câble est branché mais pas d'accès.", "normal", TicketStatus::OPEN, $alice));
+$repository->save(new Ticket(null, "Installation d'un logiciel", "Besoin de VS Code sur le poste 4.", "low", TicketStatus::IN_PROGRESS, $alice));
 
 echo "findAll() après trois enregistrements :" . PHP_EOL;
 foreach ($repository->findAll() as $ticket) {

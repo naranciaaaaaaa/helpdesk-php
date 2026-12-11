@@ -55,7 +55,7 @@ class TicketController
                 $data['title'] ?? '',
                 $data['description'] ?? '',
                 $requester,
-                $data['priority'] ?? 'normale'
+                $data['priority'] ?? 'normal'
             );
 
             return ['success' => true, 'ticket' => $ticket->toArray()];

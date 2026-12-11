@@ -16,7 +16,7 @@ $alice = new Client(1, 'Alice Martin', 'alice@example.com');
 $controller = new TicketController(new TicketService(new InMemoryTicketRepository()));
 
 $controller->create(['title' => 'Écran noir', 'description' => 'Le poste ne démarre plus.'], $alice);
-$controller->create(['title' => 'Messagerie', 'description' => 'Mot de passe refusé.', 'priority' => 'haute'], $alice);
+$controller->create(['title' => 'Messagerie', 'description' => 'Mot de passe refusé.', 'priority' => 'high'], $alice);
 
 // C01 et C02 : la liste retourne les tickets
 $list = $controller->index();

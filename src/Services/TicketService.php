@@ -28,7 +28,7 @@ class TicketService
         string $title,
         string $description,
         User $requester,
-        string $priority = 'normale'
+        string $priority = 'normal'
     ): Ticket {
         if (trim($title) === '') {
             throw new InvalidTicketException('Création refusée : le titre du ticket est obligatoire.');

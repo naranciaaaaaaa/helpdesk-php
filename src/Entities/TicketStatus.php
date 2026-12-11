@@ -3,13 +3,14 @@
 namespace App\Entities;
 
 // Les seuls statuts possibles d'un ticket, définis à un seul endroit.
-// Impossible d'écrire « Ouvert », « open » ou « en-cours » par erreur :
-// PHP n'accepte que TicketStatus::OPEN, TicketStatus::IN_PROGRESS ou TicketStatus::CLOSED.
+// Les valeurs sont celles de la colonne « status » dans MySQL (jour 4) :
+// le repository peut donc les enregistrer et les relire sans les traduire.
 enum TicketStatus: string
 {
-    case OPEN = 'ouvert';
-    case IN_PROGRESS = 'en_cours';
-    case CLOSED = 'ferme';
+    case OPEN = 'open';
+    case IN_PROGRESS = 'in_progress';
+    case WAITING = 'waiting';
+    case CLOSED = 'closed';
 
     // Libellé lisible, pour l'affichage et les notifications
     public function label(): string
@@ -17,6 +18,7 @@ enum TicketStatus: string
         return match ($this) {
             self::OPEN => 'ouvert',
             self::IN_PROGRESS => 'en cours de traitement',
+            self::WAITING => 'en attente',
             self::CLOSED => 'fermé',
         };
     }

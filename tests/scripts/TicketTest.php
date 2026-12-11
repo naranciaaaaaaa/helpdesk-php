@@ -18,7 +18,7 @@ $ticket1 = new Ticket(
     1,
     "Ordinateur ne démarre plus",
     "Le poste du bureau 12 reste sur un écran noir.",
-    "haute",
+    "high",
     TicketStatus::OPEN,
     $alice
 );
@@ -29,7 +29,7 @@ $ticket2 = new Ticket(
     2,
     "Impossible d'accéder à la messagerie",
     "Le mot de passe est refusé depuis ce matin.",
-    "normale",
+    "normal",
     TicketStatus::OPEN,
     $alice
 );
@@ -45,7 +45,7 @@ $ticket = new Ticket(
     3,
     "Problème imprimante",
     "L'imprimante du 2e étage n'imprime plus.",
-    "normale",
+    "normal",
     TicketStatus::OPEN,
     $alice
 );
@@ -54,7 +54,7 @@ echo "Avant :" . PHP_EOL;
 $ticket->display();
 
 $ticket->changeTitle("Imprimante hors service");
-$ticket->changePriority("haute");
+$ticket->changePriority("high");
 $ticket->close();
 
 echo "Après :" . PHP_EOL;
@@ -87,7 +87,7 @@ try {
 echo "         la priorité est restée « " . $ticket->getPriority() . " »" . PHP_EOL;
 
 // T05 : priorité autorisée
-$ticket->changePriority("critique");
+$ticket->changePriority("urgent");
 echo "T05 OK : priorité « " . $ticket->getPriority() . " » acceptée" . PHP_EOL;
 
 // T08 : fermer un ticket
@@ -104,7 +104,7 @@ try {
 
 // Bonus : un état inconnu est refusé dès la création (depuis le jour 3, le statut est une enum)
 try {
-    new Ticket(4, "Test", "Test", "normale", "archive", $alice);
+    new Ticket(4, "Test", "Test", "normal", "archive", $alice);
     echo "ÉCHEC : l'état archive a été accepté" . PHP_EOL;
 } catch (TypeError $e) {
     echo "OK : état inconnu refusé à la création, seul un TicketStatus est accepté" . PHP_EOL;
@@ -113,7 +113,7 @@ try {
 echo PHP_EOL . "=== Jour 2, activité 1 : relations entre objets ===" . PHP_EOL;
 
 $karim = new Technician(2, 'Karim Dupont', 'karim@example.com', 'Support utilisateur');
-$ticketRelations = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "haute", TicketStatus::OPEN, $alice);
+$ticketRelations = new Ticket(12, "Connexion impossible", "Mot de passe refusé.", "high", TicketStatus::OPEN, $alice);
 
 // R01 : le créateur est bien l'utilisateur attendu (même objet)
 verifier('R01', "le créateur du ticket est Alice", $ticketRelations->getCreator() === $alice);
@@ -141,7 +141,7 @@ $comments = $ticketRelations->getComments();
 verifier('R06', "les commentaires récupérés sont les bons, dans l'ordre", $comments[0] === $comment1 && $comments[1] === $comment2);
 
 // R07 : un nouveau ticket démarre avec une collection vide
-$ticketVide = new Ticket(13, "Écran qui clignote", "Écran du poste 4.", "basse", TicketStatus::OPEN, $alice);
+$ticketVide = new Ticket(13, "Écran qui clignote", "Écran du poste 4.", "low", TicketStatus::OPEN, $alice);
 verifier('R07', "un nouveau ticket n'a aucun commentaire", $ticketVide->getComments() === []);
 
 // R08 : un commentaire d'un autre ticket est refusé

@@ -21,7 +21,7 @@ $ticket = new Ticket(
     12,
     "Connexion impossible",
     "Le mot de passe est refusé depuis ce matin.",
-    "haute",
+    "high",
     TicketStatus::OPEN,
     $alice
 );

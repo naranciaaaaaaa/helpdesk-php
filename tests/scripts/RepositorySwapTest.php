@@ -55,8 +55,8 @@ checkService('DM', new InMemoryTicketRepository(), $alice);
 // D1 à D6 : mêmes tests, service avec la seconde implémentation, déjà remplie
 echo PHP_EOL . "Avec ArrayTicketRepository (deux tickets au départ) :" . PHP_EOL;
 $arrayRepository = new ArrayTicketRepository([
-    new Ticket(null, 'Imprimante hors service', 'Bourrage papier.', 'normale', TicketStatus::OPEN, $alice),
-    new Ticket(null, 'Accès VPN refusé', 'Connexion refusée.', 'haute', TicketStatus::OPEN, $alice),
+    new Ticket(null, 'Imprimante hors service', 'Bourrage papier.', 'normal', TicketStatus::OPEN, $alice),
+    new Ticket(null, 'Accès VPN refusé', 'Connexion refusée.', 'high', TicketStatus::OPEN, $alice),
 ]);
 verifier('DA0', "les deux tickets fournis au constructeur sont présents et numérotés 1 et 2", array_map(fn (Ticket $t) => $t->getId(), $arrayRepository->findAll()) === [1, 2]);
 checkService('DA', $arrayRepository, $alice);

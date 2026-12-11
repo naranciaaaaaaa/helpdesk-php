@@ -32,7 +32,7 @@ class TicketServiceTest extends TestCase
 
     private function existingTicket(int $id, TicketStatus $status): Ticket
     {
-        $ticket = new Ticket($id, 'Écran noir', 'Le poste ne démarre plus.', 'haute', $status, $this->requester);
+        $ticket = new Ticket($id, 'Écran noir', 'Le poste ne démarre plus.', 'high', $status, $this->requester);
         $this->repository->withTicket($ticket);
 
         return $ticket;

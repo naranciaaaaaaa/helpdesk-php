@@ -186,14 +186,14 @@ class Ticket implements NotifiableInterface
     public function changePriority(string $priority): void
     {
         $allowedPriorities = [
-            'basse',
-            'normale',
-            'haute',
-            'critique'
+            'low',
+            'normal',
+            'high',
+            'urgent'
         ];
 
         if (!in_array($priority, $allowedPriorities, true)) {
-            throw new InvalidArgumentException('Priorité invalide : valeurs possibles basse, normale, haute, critique.');
+            throw new InvalidArgumentException('Priorité invalide : valeurs possibles low, normal, high, urgent.');
         }
 
         $this->priority = $priority;
