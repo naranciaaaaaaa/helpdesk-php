@@ -40,6 +40,14 @@ class InMemoryTicketRepository implements TicketRepositoryInterface
         return array_values($this->tickets);
     }
 
+    public function findByUserId(int $userId): array
+    {
+        return array_values(array_filter(
+            $this->tickets,
+            fn (Ticket $ticket) => $ticket->getCreator()->getId() === $userId
+        ));
+    }
+
     public function delete(int $id): bool
     {
         if (!isset($this->tickets[$id])) {

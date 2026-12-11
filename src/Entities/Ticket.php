@@ -3,6 +3,7 @@
 namespace App\Entities;
 
 use App\Interfaces\NotifiableInterface;
+use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
 
@@ -14,6 +15,10 @@ class Ticket implements NotifiableInterface
     private string $description;
     private string $priority;
     private TicketStatus $status;
+
+    // Dates tenues à jour par MySQL : null tant que le ticket n'a pas été relu depuis la base
+    private ?DateTimeImmutable $createdAt = null;
+    private ?DateTimeImmutable $updatedAt = null;
 
     // Relations avec les autres objets
     private User $creator;
@@ -84,6 +89,23 @@ class Ticket implements NotifiableInterface
     public function getCreator(): User
     {
         return $this->creator;
+    }
+
+    public function getCreatedAt(): ?DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getUpdatedAt(): ?DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    // Appelée par le repository quand il relit le ticket dans la base
+    public function setDates(DateTimeImmutable $createdAt, DateTimeImmutable $updatedAt): void
+    {
+        $this->createdAt = $createdAt;
+        $this->updatedAt = $updatedAt;
     }
 
     // Affectation à un technicien
@@ -181,6 +203,15 @@ class Ticket implements NotifiableInterface
         }
 
         $this->title = $newTitle;
+    }
+
+    public function changeDescription(string $newDescription): void
+    {
+        if (trim($newDescription) === '') {
+            throw new InvalidArgumentException('Description invalide : elle ne peut pas être vide.');
+        }
+
+        $this->description = $newDescription;
     }
 
     public function changePriority(string $priority): void
