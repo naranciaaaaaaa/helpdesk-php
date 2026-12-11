@@ -2,181 +2,177 @@
 
 ## Présentation
 
-Helpdesk est une application interne de gestion des incidents informatiques. Les collaborateurs signalent un problème (ordinateur en panne, accès bloqué, imprimante hors service), un ticket est créé, puis l'équipe informatique le consulte, l'affecte à un technicien et le suit jusqu'à sa fermeture.
-
-Le projet est construit en programmation orientée objet, sans base de données ni interface web pour l'instant.
+Helpdesk est une application interne de gestion des incidents informatiques. Les collaborateurs se connectent et signalent un problème (ordinateur en panne, accès bloqué, imprimante hors service). L'équipe informatique consulte les tickets et les suit jusqu'à leur fermeture.
 
 - **Jour 1** : classes `Ticket` et `Utilisateur`, encapsulation et règles de validation.
 - **Jour 2** : relations entre objets, héritage, classe abstraite, interface et polymorphisme.
-- **Jour 3** : architecture en couches (entités, repository, service, contrôleur), namespaces, autoloading Composer, exceptions métier, enum des statuts, injection de dépendances et tests PHPUnit.
+- **Jour 3** : architecture en couches, autoloading Composer, exceptions métier, injection de dépendances et tests PHPUnit.
+- **Jour 4** : base de données MySQL avec PDO, interface web, connexion des utilisateurs et sécurité.
 
-## Prérequis techniques
+## Prérequis
 
-- PHP 8.4 en ligne de commande (PHP 8.4.28, installé avec WampServer)
-- Composer 2
-- Git
-- Un éditeur de code (Visual Studio Code)
+- PHP 8.4 (PHP 8.4.28, installé avec WampServer)
+- MySQL (livré avec WampServer)
+- Composer 2 et Git
+- Extensions PHP : `pdo_mysql` et `mbstring` pour l'application, `curl` pour les tests
+
+Pour vérifier les extensions :
+
+```
+php -m
+```
 
 ## Installation
 
-Après avoir cloné le dépôt, installer les dépendances et générer l'autoloader (le dossier `vendor/` n'est pas versionné) :
+### 1. Récupérer le projet
 
 ```
+git clone https://github.com/naranciaaaaaaa/helpdesk-php.git
+cd helpdesk-php
+git checkout j4
 composer install
 ```
 
-PHPUnit est la seule dépendance, et elle ne sert qu'aux tests. Pour lancer l'application seule, `composer dump-autoload` suffit.
+### 2. Créer la base de données
+
+Démarrer MySQL (WampServer), puis exécuter le script de création, au choix :
+
+- dans phpMyAdmin : onglet « Importer », fichier `database/schema.sql`
+- ou dans un terminal : `mysql -u root < database/schema.sql`
+
+Le script crée la base `helpdesk` avec les tables `users` et `tickets`. Sa structure est expliquée dans [docs/base-de-donnees.md](docs/base-de-donnees.md).
+
+### 3. Configurer la connexion
+
+Copier `.env.example` en `.env`, puis y mettre ses propres valeurs. Avec WampServer, dont l'utilisateur `root` n'a pas de mot de passe :
+
+```
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=helpdesk
+DB_USER=root
+DB_PASSWORD=
+```
+
+Le fichier `.env` n'est jamais envoyé sur GitHub. Sans fichier `.env`, ce sont ces mêmes valeurs qui sont utilisées.
+
+### 4. Créer les utilisateurs de test
+
+```
+php database/seed.php
+```
+
+| E-mail | Rôle |
+|---|---|
+| `alice@example.com` | utilisatrice |
+| `bob@example.com` | utilisateur |
+| `karim@example.com` | technicien |
+| `admin@example.com` | administratrice |
+
+Mot de passe des quatre comptes : `MotDePasseTest123!`. Ce sont des comptes de démonstration, seul le hash du mot de passe est enregistré dans la base.
 
 ## Lancement
 
-Depuis la racine du projet :
-
 ```
-php public/index.php            # scénario complet, stockage en mémoire vide au départ
-php public/index.php --array    # même scénario avec ArrayTicketRepository, deux tickets déjà présents
+php -S localhost:8000 -t public
 ```
 
-Le scénario s'affiche dans le terminal : création d'un demandeur et de deux tickets, liste, consultation, fermeture, refus d'une seconde fermeture, ticket inexistant, puis affectation à un technicien.
-
-## Architecture en couches
-
-Chaque couche a une seule responsabilité. Une demande traverse les couches dans cet ordre :
-
-```
-public/index.php  ->  Controller  ->  Service  ->  Repository  ->  stockage en mémoire
-   (point d'entrée)   (coordonne)     (décide)     (accède aux données)
-```
-
-| Couche | Rôle | Classes |
-|---|---|---|
-| Entities | Représenter les objets métier | `Ticket`, `TicketStatus`, `User`, `Client`, `Technician`, `Comment` |
-| Repositories | Ranger, retrouver et supprimer les tickets | `TicketRepositoryInterface`, `InMemoryTicketRepository`, `ArrayTicketRepository` |
-| Services | Appliquer les règles métier | `TicketService`, `NotificationService` |
-| Controllers | Recevoir une demande, appeler le service, mettre en forme la réponse | `TicketController` |
-| Exceptions | Signaler les erreurs métier | `TicketNotFoundException`, `TicketAlreadyClosedException`, `InvalidTicketException`, `InvalidAssignmentException` |
-| Interfaces | Contrats partagés | `NotifiableInterface` |
-
-- Le **contrôleur** ne contient aucune règle métier et ne touche jamais au repository.
-- Le **service** ne sait pas comment les tickets sont stockés : il ne connaît que `TicketRepositoryInterface`, reçu dans son constructeur. Il fonctionne avec les deux implémentations sans modification, et il fonctionnera avec un repository MySQL au jour 4.
-- L'**assemblage** des objets est fait à un seul endroit, `public/index.php` (fonction `buildTicketController()`) : aucune classe n'instancie elle-même ses dépendances.
-
-## Organisation du projet
-
-```
-helpdesk/
-├── public/
-│   └── index.php                          # point d'entrée : assemblage et scénario complet
-├── src/
-│   ├── Entities/
-│   │   ├── Ticket.php                     # créateur, technicien, commentaires, statut
-│   │   ├── TicketStatus.php               # enum : OPEN, IN_PROGRESS, CLOSED
-│   │   ├── User.php                       # classe abstraite : id, nom, e-mail
-│   │   ├── Client.php                     # hérite de User
-│   │   ├── Technician.php                 # hérite de User, ajoute une spécialité
-│   │   └── Comment.php
-│   ├── Repositories/
-│   │   ├── TicketRepositoryInterface.php  # contrat : save, findById, findAll, delete
-│   │   ├── InMemoryTicketRepository.php   # tableau PHP, vide au départ
-│   │   └── ArrayTicketRepository.php      # tableau PHP, rempli au constructeur
-│   ├── Services/
-│   │   ├── TicketService.php              # règles métier des tickets
-│   │   └── NotificationService.php        # affichage polymorphe des notifications
-│   ├── Controllers/
-│   │   └── TicketController.php           # index, show, create, close, assign
-│   ├── Exceptions/
-│   │   ├── HelpdeskException.php          # parent de toutes les erreurs métier
-│   │   ├── TicketNotFoundException.php
-│   │   ├── TicketAlreadyClosedException.php
-│   │   ├── InvalidTicketException.php
-│   │   └── InvalidAssignmentException.php
-│   └── Interfaces/
-│       └── NotifiableInterface.php
-├── tests/
-│   ├── TicketServiceTest.php              # tests PHPUnit du service
-│   ├── Fake/
-│   │   └── FakeTicketRepository.php       # faux repository pour les tests
-│   └── scripts/                           # scripts de test sans PHPUnit, un par partie
-├── examples/                              # une démonstration par notion
-├── docs/                                  # modélisation et bilans des jours 1 à 3
-├── composer.json                          # autoload PSR-4 : App\ -> src/, Tests\ -> tests/
-├── composer.lock
-├── phpunit.xml
-└── .gitignore                             # exclut vendor/ et le cache de PHPUnit
-```
+Puis ouvrir http://localhost:8000 dans le navigateur. Le `-t public` est important : seul le dossier `public/` est visible depuis le navigateur, pas le fichier `.env` ni le code.
 
 ## Fonctionnalités disponibles
 
-- **Créer un ticket** : titre et description obligatoires, statut initial « ouvert », demandeur obligatoire, priorité parmi basse, normale, haute, critique
-- **Lister** les tickets et **consulter** un ticket par son identifiant
-- **Fermer** un ticket, avec refus s'il est déjà fermé
-- **Supprimer** un ticket, avec erreur explicite s'il n'existe pas
-- **Affecter ou réaffecter** un ticket à un technicien : refus si l'utilisateur n'est pas technicien ou si le ticket est fermé. Un ticket ouvert qui reçoit un technicien passe « en cours »
-- Chaque action du contrôleur retourne `['success' => true, ...]` ou `['success' => false, 'error' => message]` : une erreur métier ne fait jamais planter l'application
-- Statuts limités à l'enum `TicketStatus` : `ouvert`, `en_cours`, `ferme`
+- **Se connecter** et **se déconnecter**. Sans connexion, aucune page n'est accessible à part le formulaire.
+- **Lister** et **consulter** les tickets que l'on a le droit de voir
+- **Créer** un ticket : titre obligatoire (180 caractères maximum), description de 10 caractères minimum, priorité basse, normale, haute ou urgente. Le ticket reçoit le statut « ouvert ».
+- **Changer le statut** d'un ticket : ouvert, en cours, en attente, fermé. Un ticket fermé ne change plus.
+- **Supprimer** un ticket
 
-## Gestion des erreurs
+Chacun n'a accès qu'à ce qui le concerne :
 
-- Les erreurs **métier** héritent toutes de `HelpdeskException` (elle-même une `RuntimeException`). Leur message est fait pour l'utilisateur, par exemple `Ticket introuvable : identifiant 999.`. Le contrôleur les rattrape et les transforme en réponse d'erreur.
-- Les erreurs de **programmation** (`TypeError`, `LogicException`...) ne sont pas rattrapées par le contrôleur, pour qu'on les voie pendant le développement.
-- Dans `public/index.php`, un filet de sécurité (`set_exception_handler`) empêche qu'une erreur technique imprévue s'affiche telle quelle : le détail part dans le journal d'erreurs, l'utilisateur lit un message simple.
-- Une donnée refusée par l'entité (priorité inconnue) est transformée en `InvalidTicketException` par le service, en gardant l'exception d'origine (`getPrevious()`).
+| | Voir | Changer le statut | Supprimer |
+|---|---|---|---|
+| Utilisateur | ses tickets | non | non |
+| Technicien | ses tickets, ceux qui lui sont affectés et ceux que personne n'a pris | ceux qui lui sont affectés et ceux que personne n'a pris | non |
+| Administrateur | tous | tous | tous |
 
-## Tests réalisés
+## Architecture en couches
 
-### Tests PHPUnit du service (défi 2)
-
-```
-composer test
-```
-
-ou `php vendor/bin/phpunit --testdox`. 17 tests, 33 assertions, tous au vert. Le service y reçoit un `FakeTicketRepository` : aucun vrai stockage, aucune base de données, aucun fichier externe. Ils couvrent la création (valide, titre vide, description vide), la consultation (ticket existant, ticket absent), la fermeture (ticket ouvert, en cours, déjà fermé, absent), la suppression et l'affectation (technicien, réaffectation, non-technicien, ticket absent, ticket fermé).
-
-Vérification faite : en désactivant volontairement la règle « on ne ferme pas un ticket déjà fermé », le test `testCloseAlreadyClosedTicketIsRefused` échoue. La règle restaurée, tout repasse.
-
-### Scripts de test
+Une demande traverse les couches dans cet ordre, chacune avec une seule responsabilité :
 
 ```
-php tests/scripts/TicketRepositoryTest.php      # repository en mémoire (P00 à P11)
-php tests/scripts/TicketServiceRulesTest.php    # règles métier du service (S01 à S12)
-php tests/scripts/TicketControllerTest.php      # contrôleur et affectation (C01 à C10)
-php tests/scripts/TicketExceptionTest.php       # exceptions personnalisées (E01 à E08)
-php tests/scripts/TicketStatusTest.php          # enum des statuts (ST01 à ST07)
-php tests/scripts/RepositorySwapTest.php        # mêmes tests avec les deux repositories (défi 1)
-php tests/scripts/TicketTest.php                # tickets et relations (jours 1 et 2)
-php tests/scripts/UserTest.php                  # héritage et classe abstraite (jour 2)
-php tests/scripts/NotificationTest.php          # interface et polymorphisme (jour 2)
+public/*.php  ->  Controller  ->  Service  ->  Repository  ->  MySQL
+  (page web)     (coordonne)     (décide)     (exécute le SQL)
 ```
 
-112 vérifications, toutes `OK`. Chaque script affiche `OK` ou `ÉCHEC` puis un bilan, et se termine avec le code 1 si une vérification échoue.
+| Dossier | Rôle |
+|---|---|
+| `public/` | Les pages web, seules visibles depuis le navigateur |
+| `templates/` | Le HTML des pages |
+| `config/` | Connexion à MySQL et assemblage des objets (`bootstrap.php`) |
+| `src/Http/` | Ce que les pages ont en commun : exiger la connexion, vérifier un formulaire, afficher un template |
+| `src/Controllers/` | `TicketController` et `AuthController` : reçoivent la demande et appellent le service |
+| `src/Services/` | `TicketService` (règles métier), `AuthService` (vérification des identifiants), `NotificationService` |
+| `src/Repositories/` | `TicketRepository` et `UserRepository` (MySQL), et les repositories en mémoire du jour 3 |
+| `src/Entities/` | Les objets métier : `Ticket`, `TicketStatus`, `User`, `Client`, `Technician`, `Admin`, `Comment` |
+| `src/Security/` | `Session`, `Csrf` (jeton des formulaires) et `TicketPolicy` (qui a le droit de faire quoi) |
+| `src/Database/` | `Database` : ouvre la connexion PDO |
+| `src/Exceptions/` | Les erreurs métier, qui héritent toutes de `HelpdeskException` |
+| `database/` | `schema.sql` (création de la base) et `seed.php` (données de test) |
+| `tests/` | Tests PHPUnit, et scripts de test dans `tests/scripts/` |
+| `examples/` | Démonstrations des jours 1 à 3, dans le terminal et sans base de données |
+| `docs/` | Modélisation, base de données et bilans |
 
-### Vérification de l'autoloading (activité 6)
+Le passage à MySQL n'a pas changé le rôle des couches : `TicketService` ne connaît toujours que `TicketRepositoryInterface` pour accéder aux tickets. Il marche avec MySQL comme avec un tableau en mémoire.
 
-Le namespace de `TicketService` a été renommé temporairement en `App\Service` : le lancement échoue avec `Class "App\Services\TicketService" not found`, car le namespace ne correspond plus au dossier. Une fois le namespace restauré, tout fonctionne.
+## Sécurité
 
-## Démonstrations
+| Risque | Protection | Où |
+|---|---|---|
+| Injection SQL | Requêtes préparées, aucune valeur collée dans une requête | `src/Repositories/` |
+| Injection HTML (XSS) | Toutes les données affichées passent par `e()`, qui appelle `htmlspecialchars()` | `config/view.php`, `templates/` |
+| Formulaire envoyé par un autre site (CSRF) | Jeton secret dans chaque formulaire, connexion et déconnexion comprises | `src/Security/Csrf.php` |
+| Vol de mot de passe | `password_hash()` et `password_verify()`, le hash ne va jamais dans la session | `src/Services/AuthService.php` |
+| Vol de session | Identifiant changé à la connexion, cookie `HttpOnly` et `SameSite`, `Secure` si le site est en HTTPS | `src/Security/Session.php` |
+| Accès au ticket d'un autre | Droits vérifiés sur le serveur à chaque action | `src/Security/TicketPolicy.php` |
+| Action déclenchée par un simple lien | Modifier, supprimer et se déconnecter n'acceptent que POST | `src/Http/Page.php` |
+| Détails techniques affichés | Le détail d'une erreur va dans le journal, le visiteur lit un message simple | `config/bootstrap.php` |
+
+## Tests
+
+MySQL doit être démarré et `database/schema.sql` exécuté. Les tests n'abîment pas la base : ils annulent ou effacent ce qu'ils ont créé.
 
 ```
-php examples/demo_repository.php     # repository en mémoire
-php examples/demo_service.php        # règles métier et opérations refusées
-php examples/demo_controller.php     # réponses du contrôleur au format JSON
-php examples/demo_jour1.php          # scénario du jour 1
-php examples/demo_relations.php      # ticket, créateur, technicien et commentaires
-php examples/demo_inheritance.php    # Client et Technician héritent de User
-php examples/demo_polymorphism.php   # notifications d'objets différents
+composer test                                   # PHPUnit : 27 tests du service
+
+php tests/scripts/DatabaseConnectionTest.php    # connexion PDO
+php tests/scripts/DatabaseSchemaTest.php        # tables, clés et contraintes
+php tests/scripts/TicketCrudTest.php            # créer, lire, modifier, supprimer
+php tests/scripts/TicketWorkflowTest.php        # du contrôleur jusqu'à MySQL
+php tests/scripts/AuthenticationTest.php        # connexion, session, déconnexion
+php tests/scripts/SecurityTest.php              # injections, XSS, CSRF, droits
 ```
 
-## Choix de conception
+Les deux derniers lancent un vrai serveur PHP et lui envoient de vraies requêtes, comme un navigateur.
 
-- **Identifiant attribué par le repository** : un ticket est créé avec un identifiant `null`, et c'est `save()` qui le numérote, comme le fera l'auto-incrément de MySQL au jour 4. Un identifiant ne peut plus être changé une fois attribué.
-- **Dossier `Interfaces/`** : `NotifiableInterface` (jour 2) n'appartient à aucune couche, elle a son propre dossier. L'interface du repository reste dans `Repositories/`, à côté de ses implémentations.
-- **`NotificationService`** : la fonction `displayNotification()` du jour 2 est devenue une méthode de service, car l'autoload PSR-4 ne charge que des classes.
-- **Chargement des classes** : un petit autoloader PSR-4 écrit à la main (`spl_autoload_register`) a servi pendant les activités 1 à 5, puis il a été remplacé par celui de Composer à l'activité 6.
-- **Scripts de test rangés dans `tests/scripts/`** : PHPUnit exécute tous les fichiers `*Test.php` de `tests/`. Les scripts des jours 1 à 3, qui ne sont pas des classes PHPUnit, ont été déplacés dans un sous-dossier exclu par `phpunit.xml`.
-- **Rôle de technicien** : `assignTicket()` accepte n'importe quel `User`, comme le demande le défi, et c'est le service qui vérifie qu'il s'agit bien d'un `Technician`.
+| Test | Vérifications | Résultat |
+|---|---|---|
+| PHPUnit | 27 tests | tous passés |
+| Connexion PDO | 8 | toutes `OK` |
+| Structure de la base | 10 | toutes `OK` |
+| CRUD | 19 | toutes `OK` |
+| Parcours complet de création | 14 | toutes `OK` |
+| Authentification | 23 | toutes `OK` |
+| Sécurité | 32 | toutes `OK` |
+| Scripts des jours 1 à 3 | 112 | toutes `OK` |
 
-## Limites connues
+Pour être sûr que les tests de sécurité servent à quelque chose, plusieurs protections ont été retirées exprès, une par une (jeton CSRF, échappement, droits, changement d'identifiant de session) : à chaque fois, au moins un test est passé en échec.
 
-- Les tickets sont stockés en mémoire : ils disparaissent à la fin du script. La persistance MySQL avec PDO arrive au jour 4, en ne remplaçant que le repository.
-- L'application s'utilise dans le terminal, il n'y a pas encore d'interface web.
-- Les utilisateurs sont créés directement dans le code, sans authentification.
-- La priorité reste une chaîne de caractères vérifiée dans une liste : elle pourrait devenir une enum, comme le statut.
+## Fonctionnalités non terminées
+
+- L'affectation d'un ticket à un technicien existe dans le service depuis le jour 3, mais pas encore dans l'interface web.
+- Les commentaires (jour 2) ne sont pas enregistrés dans MySQL.
+- Il n'y a pas de page pour créer un compte : les utilisateurs sont ajoutés par `seed.php`.
+- Le nombre de tentatives de connexion n'est pas limité.
+- L'interface est simple, elle sera finalisée au jour 5.
+
+Questions de recul et difficultés rencontrées : [docs/bilan-jour-4.md](docs/bilan-jour-4.md)
