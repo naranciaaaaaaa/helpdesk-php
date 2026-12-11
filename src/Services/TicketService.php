@@ -11,6 +11,7 @@ use App\Exceptions\InvalidTicketException;
 use App\Exceptions\TicketAlreadyClosedException;
 use App\Exceptions\TicketNotFoundException;
 use App\Repositories\TicketRepositoryInterface;
+use App\Repositories\UserRepository;
 use InvalidArgumentException;
 
 // Le service regroupe les règles métier des tickets.
@@ -18,12 +19,20 @@ use InvalidArgumentException;
 // TicketRepositoryInterface, reçu dans le constructeur.
 class TicketService
 {
+    public const int MAX_TITLE_LENGTH = 180;         // taille de la colonne title
+    public const int MIN_DESCRIPTION_LENGTH = 10;
+    public const int MAX_DESCRIPTION_LENGTH = 5000;
+
+    // $users sert à vérifier que l'auteur existe dans la base.
+    // Il est absent avec les repositories en mémoire du jour 3, qui n'ont pas d'utilisateurs enregistrés.
     public function __construct(
-        private TicketRepositoryInterface $repository
+        private TicketRepositoryInterface $repository,
+        private ?UserRepository $users = null
     ) {
     }
 
-    // Règle 1 : titre et description obligatoires, statut initial « ouvert », un demandeur
+    // Règle 1 : titre et description valides, priorité connue, statut initial « ouvert »,
+    // et un demandeur qui existe
     public function createTicket(
         string $title,
         string $description,
@@ -38,7 +47,29 @@ class TicketService
             throw new InvalidTicketException('Création refusée : la description du ticket est obligatoire.');
         }
 
-        // Le demandeur est garanti par le type User : impossible d'appeler la méthode sans lui
+        // mb_strlen compte les caractères : strlen compterait 2 pour un « é »
+        if (mb_strlen(trim($title)) > self::MAX_TITLE_LENGTH) {
+            throw new InvalidTicketException(
+                'Création refusée : le titre dépasse ' . self::MAX_TITLE_LENGTH . ' caractères.'
+            );
+        }
+
+        if (mb_strlen(trim($description)) < self::MIN_DESCRIPTION_LENGTH) {
+            throw new InvalidTicketException(
+                'Création refusée : la description est trop courte (' . self::MIN_DESCRIPTION_LENGTH . ' caractères minimum).'
+            );
+        }
+
+        if (mb_strlen(trim($description)) > self::MAX_DESCRIPTION_LENGTH) {
+            throw new InvalidTicketException(
+                'Création refusée : la description dépasse ' . self::MAX_DESCRIPTION_LENGTH . ' caractères.'
+            );
+        }
+
+        if ($this->users !== null && $this->users->findById($requester->getId()) === null) {
+            throw new InvalidTicketException("Création refusée : l'auteur du ticket n'existe pas.");
+        }
+
         try {
             $ticket = new Ticket(null, trim($title), trim($description), $priority, TicketStatus::OPEN, $requester);
         } catch (InvalidArgumentException $e) {
@@ -66,6 +97,37 @@ class TicketService
     public function getAllTickets(): array
     {
         return $this->repository->findAll();
+    }
+
+    /** @return Ticket[] les tickets créés par cet utilisateur */
+    public function getTicketsByUser(User $user): array
+    {
+        return $this->repository->findByUserId($user->getId());
+    }
+
+    // Règle 6 : modification du statut. Le statut arrive en texte, car il vient d'un formulaire.
+    public function changeStatus(int $id, string $status): Ticket
+    {
+        $newStatus = TicketStatus::tryFrom($status);
+
+        if ($newStatus === null) {
+            throw new InvalidTicketException('Modification refusée : ce statut est inconnu.');
+        }
+
+        // La fermeture a déjà sa propre règle
+        if ($newStatus === TicketStatus::CLOSED) {
+            return $this->closeTicket($id);
+        }
+
+        $ticket = $this->getTicket($id);
+
+        if ($ticket->isClosed()) {
+            throw new InvalidTicketException('Modification refusée : le ticket #' . $id . ' est fermé.');
+        }
+
+        $ticket->changeStatus($newStatus);
+
+        return $this->repository->save($ticket);
     }
 
     // Règle 3 : on ne ferme pas un ticket déjà fermé

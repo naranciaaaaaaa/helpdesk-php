@@ -10,7 +10,9 @@ use App\Exceptions\InvalidAssignmentException;
 use App\Exceptions\InvalidTicketException;
 use App\Exceptions\TicketAlreadyClosedException;
 use App\Exceptions\TicketNotFoundException;
+use App\Repositories\UserRepository;
 use App\Services\TicketService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Fake\FakeTicketRepository;
 
@@ -69,6 +71,90 @@ class TicketServiceTest extends TestCase
         $this->expectExceptionMessage('description');
 
         $this->service->createTicket('Imprimante', '', $this->requester);
+    }
+
+    public function testCreateTicketWithShortDescriptionIsRefused(): void
+    {
+        $this->expectException(InvalidTicketException::class);
+        $this->expectExceptionMessage('trop courte');
+
+        // 9 caractères mais 10 octets, à cause du « é » : le compte se fait bien en caractères
+        $this->service->createTicket('Imprimante', 'En panné.', $this->requester);
+    }
+
+    public function testCreateTicketWithTenCharactersDescriptionIsAccepted(): void
+    {
+        $ticket = $this->service->createTicket('Imprimante', '0123456789', $this->requester);
+
+        $this->assertSame('0123456789', $ticket->getDescription());
+    }
+
+    public function testCreateTicketWithTooLongTitleIsRefused(): void
+    {
+        $this->expectException(InvalidTicketException::class);
+        $this->expectExceptionMessage('180');
+
+        $this->service->createTicket(str_repeat('a', 181), 'Bourrage papier.', $this->requester);
+    }
+
+    public function testCreateTicketWithUnknownPriorityIsRefused(): void
+    {
+        $this->expectException(InvalidTicketException::class);
+        $this->expectExceptionMessage('Priorité');
+
+        $this->service->createTicket('Imprimante', 'Bourrage papier.', $this->requester, 'tres-urgent');
+    }
+
+    public function testCreateTicketWithUnknownAuthorIsRefused(): void
+    {
+        $users = $this->createStub(UserRepository::class);
+        $users->method('findById')->willReturn(null);
+        $service = new TicketService($this->repository, $users);
+
+        $this->expectException(InvalidTicketException::class);
+        $this->expectExceptionMessage('auteur');
+
+        try {
+            $service->createTicket('Imprimante', 'Bourrage papier.', $this->requester);
+        } finally {
+            $this->assertSame(0, $this->repository->saveCalls);
+        }
+    }
+
+    // Changement de statut
+
+    #[DataProvider('validStatuses')]
+    public function testChangeStatusIsSaved(string $status): void
+    {
+        $this->existingTicket(5, TicketStatus::OPEN);
+
+        $this->service->changeStatus(5, $status);
+
+        $this->assertSame($status, $this->repository->findById(5)->getStatus()->value);
+        $this->assertSame(1, $this->repository->saveCalls);
+    }
+
+    public static function validStatuses(): array
+    {
+        return [['in_progress'], ['waiting'], ['closed']];
+    }
+
+    public function testChangeToUnknownStatusIsRefused(): void
+    {
+        $this->existingTicket(5, TicketStatus::OPEN);
+
+        $this->expectException(InvalidTicketException::class);
+
+        $this->service->changeStatus(5, 'supprime');
+    }
+
+    public function testChangeStatusOfClosedTicketIsRefused(): void
+    {
+        $this->existingTicket(5, TicketStatus::CLOSED);
+
+        $this->expectException(InvalidTicketException::class);
+
+        $this->service->changeStatus(5, 'open');
     }
 
     // Consultation

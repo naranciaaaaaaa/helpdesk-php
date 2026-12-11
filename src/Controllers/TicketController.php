@@ -76,6 +76,18 @@ class TicketController
         }
     }
 
+    // Modification du statut
+    public function updateStatus(int $id, string $status): array
+    {
+        try {
+            $ticket = $this->ticketService->changeStatus($id, $status);
+
+            return ['success' => true, 'ticket' => $ticket->toArray()];
+        } catch (HelpdeskException $e) {
+            return $this->error($e);
+        }
+    }
+
     // Affectation à un technicien : la vérification du rôle est faite par le service
     public function assign(int $id, User $technician): array
     {
